@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartScan 桌宠交互原型</title>
+<style>
+:root{color-scheme:light;--paper:#f8f7fc;--ink:#1e1b32;--muted:#6e6983;--line:#e7e2f0;--purple:#6445cf}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.42}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9972ff;outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.icon{inline-size:17px;block-size:17px;vertical-align:middle;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.soft,.primary,.ghost{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid transparent;border-radius:9px;padding:8px 13px;white-space:nowrap}
+.soft{background:#f0ebfc;color:#5036a5;border-color:#e6dcfa}
+.soft:hover{background:#eae3fc}
+.primary{background:#6748d2;color:white;border-color:#7556dd;font-weight:650}
+.primary:hover{background:#5839c2}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}
+.window-x,.square{display:grid;place-items:center;color:inherit;background:transparent;border:1px solid transparent;border-radius:7px;width:30px;height:30px;padding:0}
+.client,.viewer{display:flex;flex-direction:column;color:#f6f2ff}
+.client-body{display:flex;position:relative;flex:1}
+.pane{width:100%}
+.viewport{position:relative;flex:1;overflow:hidden}
+#model{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#model:active{cursor:grabbing}
+.view-tools{position:absolute;display:grid}
+.track{overflow:hidden;border-radius:8px;margin-top:8px}
+.track i{display:block;height:100%;border-radius:inherit}
+.client-actions{display:flex;align-items:center}
+.processing{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.closed{display:grid;place-items:center;text-align:center}
+.closed .desktop-icon{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 16px;border-radius:18px;border:1px solid}
+.closed .desktop-icon .icon{width:29px;height:29px}
+.closed button{margin-top:17px}
+.order-head,.order-card{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.order-card{border-radius:10px;padding:12px}
+.order-card b{display:block}
+.form-actions{display:flex;align-items:center;gap:5px}
+.pet-art{appearance:none;position:relative;border:0;background:none;padding:0;display:grid;place-items:center;isolation:isolate}
+.pet-art::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(6px)}
+.pet-art canvas{display:block;pointer-events:none;animation:bob 4s ease-in-out infinite}
+.pet-art:hover canvas{filter:brightness(1.035)}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.pet-unit[data-state=listening] .pet-art canvas,.pet-unit[data-state=processing] .pet-art canvas{filter:drop-shadow(0 0 7px #b884fa75)}
+.voice-pill{display:flex;align-items:center;border:1px solid #fff;border-radius:22px;background:#fbf8ff;color:#544375;font-weight:700;white-space:nowrap}
+.voice-pill .icon{width:14px;height:14px;color:#8155d1}
+.pet-unit[data-state=listening] .voice-pill,.pet-unit[data-state=processing] .voice-pill{color:#fff;background:#5c36b3;border-color:#815cd3}
+.pet-unit[data-state=success] .voice-pill{color:#245c4e;background:#effbf2}
+.pet-unit[data-state=error] .voice-pill{color:#8c3446;background:#fff4f6}
+.wave{display:inline-flex;align-items:center;height:16px;gap:2px}
+.wave i{display:block;width:2px;height:55%;border-radius:3px;background:#e6d4ff;animation:wave .65s ease-in-out infinite alternate}
+.wave i:nth-child(2){height:90%;animation-delay:-.27s}
+.wave i:nth-child(3){height:68%;animation-delay:-.46s}
+.wave i:nth-child(4){height:80%;animation-delay:-.16s}
+.wave i:nth-child(5){height:48%;animation-delay:-.34s}
+@keyframes wave{to{transform:scaleY(.36)}}
+.voice-panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;color:var(--ink)}
+.voice-panel h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:730}
+.voice-panel h2 .icon{color:#7753cb}
+.voice-panel .aside-note{margin:3px 0 8px;color:var(--muted);font-size:11px}
+.wake{width:100%;height:34px;padding:5px 10px}
+.voice-input{display:flex;gap:5px;margin-top:8px}
+.voice-input input{width:100%;min-width:0;border:1px solid #e4dcec;background:#fbf9fe;padding:7px 8px;border-radius:8px;color:var(--ink);font-size:12px}
+.voice-input input::placeholder{color:#736783}
+.voice-input .square{flex:none;color:#6847bc;background:#eee7fc;border-color:#e5d8f9;width:34px;height:34px}
+.voice-input .square:hover{background:#e1d3fb}
+.suggestions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{border:1px solid #e7def5;background:#f8f5fd;color:#604a83;border-radius:7px;padding:4px 8px;font-size:11px}
+.chip:hover{background:#e8def9;color:#4d2998}
+.transcript{border-top:1px solid #eee9f4;margin-top:10px;padding-top:8px;min-height:25px;font-size:11px;color:#655973;overflow-wrap:anywhere}
+.transcript b{color:#4c376b}
+.context{position:fixed;z-index:9;width:224px;padding:6px;background:#fff;border:1px solid #e2d9ee;border-radius:13px;box-shadow:0 14px 35px #25163e3d}
+.context small{display:block;padding:6px 9px;color:#756589;font-size:10px}
+.context button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:transparent;color:#34264c;border:0;border-radius:7px;padding:7px 9px;font-size:12px}
+.context button:hover,.context button:focus-visible{background:#f0e8fc;outline:none}
+.context button .icon{color:#7451b5}
+.context hr{border:0;border-top:1px solid #eee6f5;margin:4px 2px}
+.context .menu-key{margin-left:auto;color:#776889;font-size:10px}
+dialog{border:1px solid #e2d7ef;border-radius:16px;padding:21px;width:min(440px,calc(100% - 28px));color:var(--ink);box-shadow:0 18px 70px #24133c60}
+dialog::backdrop{background:#1f163c70}
+dialog h2{font-size:20px;margin-bottom:7px}
+dialog p,dialog li{color:var(--muted);font-size:13px}
+dialog ul{padding-left:18px}
+dialog li+li{margin-top:5px}
+dialog select{width:100%;margin-top:12px;padding:8px;border:1px solid #ded3ee;border-radius:7px;background:#faf7fd;color:var(--ink)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:16px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<style id="smartscan-layout">
+:root{--scan-blue:#3988ef;--scan-grey:#656674;--scan-panel:#242934;--scan-bg:#425062}
+body{overflow:hidden;background:var(--scan-bg);font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}
+.client{width:100%;height:100dvh;min-height:0;background:var(--scan-bg);border:0;border-radius:0;box-shadow:none}
+.client-head{height:clamp(42px,4.85vh,65px);flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 1.5%;background:#fff;color:#68696d;border:0;z-index:2}
+.scan-brand{color:#428fee;font:italic 700 clamp(17px,1.17vw,27px)/1 "Segoe UI",sans-serif;letter-spacing:-.025em}
+.scan-nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:3.2vw}
+.scan-nav button{display:grid;place-items:center;width:clamp(25px,1.95vw,48px);aspect-ratio:1;border:0;border-radius:8px;background:#f2f2f4;color:#8a8a91;padding:0}
+.scan-nav button:first-child{background:transparent}
+.scan-nav button[aria-current="page"]{background:var(--scan-blue);color:#fff}
+.scan-nav button:hover:not(:disabled){box-shadow:0 0 0 2px #91bafa}
+.scan-nav button:disabled{opacity:.65}
+.scan-nav .icon,.client-tools .icon{width:clamp(13px,.96vw,23px);height:clamp(13px,.96vw,23px)}
+.client-tools{display:flex;gap:9px;align-items:center}
+.client-tools .square,.window-x{width:23px;height:25px;color:#606168;background:transparent;border:0}
+.client-tools .square:hover,.window-x:hover{background:#edf3fa}
+.client-tools .client-login{border:0;border-radius:3px;background:#438df0;color:#fff;padding:2px 12px;font-size:11px}
+.client-body,.pane,.viewer,.viewport{min-height:0}
+.viewer{position:relative}
+.viewport{background:var(--scan-bg);isolation:auto}
+.viewport::before{display:none}
+#model{cursor:grab}
+.phases{position:absolute;display:flex;align-items:center;z-index:2;left:50%;top:14px;transform:translateX(-50%);gap:1.16vw;padding:5px 10px;background:var(--scan-panel);border:0;border-radius:12px}
+.phases button{min-width:clamp(49px,4.51vw,116px);min-height:28px;padding:3px 11px;border:0;border-radius:12px;background:var(--scan-grey);color:#fff;font-weight:400;font-size:clamp(12px,.82vw,20px)}
+.phases button[aria-current="step"],.phases button.next-stage:hover{background:var(--scan-blue)}
+.scan-panel{position:absolute;border-radius:11px;overflow:hidden;background:var(--scan-panel);color:#fff}
+.scan-panel header{display:flex;align-items:center;justify-content:space-between;gap:3px;height:clamp(27px,3.42vh,53px);background:#050506;padding:0 8px;font-size:clamp(12px,.8vw,20px);font-weight:400}
+.scan-panel header .square{width:20px;height:22px}
+.scan-panel header .icon{width:14px;height:14px}
+.scan-tips{left:1%;top:1.73%;width:16.65%;height:35.5%}
+.scan-tips ol{font-size:clamp(10px,.77vw,19px);line-height:1.44;margin:7px 8px 0;padding-left:clamp(14px,1.3vw,33px)}
+.scan-tips li+li{margin-top:2px}
+.scan-tips canvas{display:block;width:91%;height:50%;object-fit:contain;margin:auto}
+.feed{left:1%;bottom:2.7%;width:16.65%;height:44%}
+.feed canvas{width:100%;height:calc(100% - clamp(27px,3.42vh,53px));display:block}
+.device-box{top:1.73%;right:1%;width:clamp(111px,9.54vw,245px);padding:8px 10px 6px;font-size:clamp(10px,.65vw,16px);overflow-wrap:anywhere}
+.device-box p{margin-top:6px}
+.device-line{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.device-line canvas{width:44%;height:auto;display:block}
+.device-line .dot{width:5px;height:5px;background:#52a75a;box-shadow:none}
+.view-tools{top:21.5%;right:1%;width:clamp(27px,2.74vw,70px);height:57.1%;background:var(--scan-panel);border-radius:12px;overflow:hidden}
+.view-tools.result-tools{top:34%;height:32.5%}
+.view-tools canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.view-tools .square{position:relative;width:100%;height:100%;border-radius:0;border:0;background:transparent;color:transparent}
+.view-tools .square:hover,.view-tools .square.active{background:#83bcff35}
+.view-tools .square:focus-visible{outline-offset:-2px}
+.reference-jaws{position:absolute;right:9.7%;bottom:10.4%;display:grid;gap:4px;color:#fff;font-size:12px}
+.reference-jaws canvas{display:block;width:clamp(90px,13.4vw,344px);height:clamp(46px,11.4vh,183px);border:1px solid #79a8ee;border-radius:6px}
+.client-actions{position:absolute;left:50%;bottom:1.7%;transform:translateX(-50%);width:min(61%,1050px);min-height:0;padding:5px 8px;justify-content:space-between;flex-wrap:nowrap;gap:5px;background:var(--scan-panel);border:0;border-radius:11px;z-index:1}
+.client-actions.result-actions{width:auto;gap:2.6vw}
+.action-group{display:flex;justify-content:center;gap:clamp(4px,.68vw,15px);flex-wrap:nowrap}
+.client-actions .ghost,.client-actions .primary{min-width:clamp(58px,5.9vw,150px);height:clamp(30px,4.1vh,62px);border:0;border-radius:12px;padding:4px 8px;background:var(--scan-grey);color:white;font-size:clamp(11px,.8vw,20px);font-weight:400}
+.client-actions>button{min-width:clamp(75px,7.5vw,190px)!important}
+.client-actions .primary,.client-actions .primary:hover{background:var(--scan-blue)}
+.client-actions .ghost:hover,.client-actions .ghost:focus-visible{background:#787c8a}
+.client-actions .icon{width:clamp(12px,.86vw,22px);height:clamp(12px,.86vw,22px)}
+.client-actions button:disabled{opacity:.55}
+.client-foot{position:absolute;z-index:1;bottom:8%;left:50%;transform:translateX(-50%);width:max-content;max-width:65%;min-height:0;padding:7px 12px;border:0;border-radius:11px;background:#252b36e8;color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}
+.client-foot.visible{opacity:1}
+.result-visibility{position:absolute;z-index:1;left:1%;top:9.15%;width:clamp(180px,21vw,540px);border:0;background:var(--scan-panel);color:#fff;padding:9px 10px;border-radius:6px}
+.result-visibility nav{display:flex;justify-content:space-around;gap:4px;margin-bottom:11px;color:#fff}
+.result-visibility nav button{background:transparent;color:#fff;border:0;border-radius:50%;padding:5px}
+.result-visibility nav button:hover,.result-visibility nav button.active{background:var(--scan-blue)}
+.result-visibility label{font-size:clamp(9px,.71vw,17px);justify-content:space-between;color:#fff;white-space:nowrap}
+.result-visibility label+label{margin-top:5px}
+.result-visibility input{accent-color:#448fec}
+.result-visibility input[type=range]{width:48%;min-width:35px;margin:0}
+.processing{z-index:3;background:#151d2a36;pointer-events:none}
+.processing strong{font-weight:400;font-size:13px}
+.processing .track{width:32vw;height:15px;background:#bfc8d530}
+.processing .track i{background:linear-gradient(90deg,#3b77d3,#6badff);transition:width .09s linear}
+.processing .track{position:relative}
+.processing .track b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:400}
+.scan-editor{position:absolute;z-index:2;left:50%;bottom:9.3%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;background:var(--scan-panel);border-radius:9px;padding:8px 10px;color:#fff;font-size:11px;max-width:calc(100% - 20px)}
+.scan-editor .action-group{flex-wrap:wrap}
+.scan-editor button{padding:4px 8px;font-size:11px;border:0;border-radius:6px;background:var(--scan-grey);color:#fff}
+.scan-editor button.primary{background:var(--scan-blue)}
+.edit-selection{position:absolute;z-index:1;pointer-events:none;border:1px dashed #80c6ff;background:#418afa38}
+#model.editing{cursor:crosshair}
+.case-selector{display:flex;align-items:center;gap:8px;font-size:11px;color:#303743}
+.case-selector select{font-size:11px;border:1px solid #c8d8ed;border-radius:4px;padding:2px 4px;background:#fff}
+.tooth-options button:disabled{color:#a8a8ab;opacity:.72}
+.tooth-options button:not(:disabled):hover,.tooth-options button[aria-pressed="true"]{background:#d6e8ff;color:#246ec6;border-color:#76aaf3}
+.order-detail h3 [data-action="clear-tooth"]{float:right;border:1px solid #d5d5d7;border-radius:4px;background:#f3f3f4;color:#62656d;font-size:10px;padding:1px 5px}
+.tooth-list .tooth-row{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:#ffffff90;color:#232833;border-radius:0;align-items:center;min-height:22px}
+.order-home{display:grid;grid-template-columns:17% minmax(0,1fr);gap:7px;min-height:100%;color:#111}
+.order-home aside{display:flex;flex-direction:column;gap:7px}
+.order-info{border:1px solid #d6d9df;border-radius:10px;background:#fafafd;padding:14px 10px}
+.order-info>button{width:100%;margin-top:16px}
+.order-info p{font-size:12px;margin-top:8px}
+.order-home .order-sheet{background:#fafafd}
+.order-home .order-head{gap:5px;flex-wrap:wrap;padding:10px 6px}
+.order-filters{display:flex;gap:4px;flex-wrap:wrap}
+.order-filters button{border:1px solid #8bb9f6;border-radius:5px;padding:3px 7px;background:#fff;color:#347ddc;font-size:11px}
+.order-filters button[aria-pressed="true"]{color:white;background:var(--scan-blue)}
+.order-search{border:1px solid #d8d8dd;border-radius:5px;padding:3px 7px;font-size:11px;width:min(185px,100%)}
+.order-table{width:100%;border-collapse:separate;border-spacing:0;font-size:clamp(10px,.7vw,16px);text-align:left}
+.order-table th{font-weight:400;background:#438ff2;color:#fff;padding:7px 4px}
+.order-table th:first-child{border-radius:5px 0 0 0}
+.order-table th:last-child{border-radius:0 5px 0 0}
+.order-table td{background:#d8e8fc;border-bottom:1px solid #d7dbe1;padding:8px 4px;overflow-wrap:anywhere}
+.order-table td > button{padding:3px 7px;font-size:inherit}
+.order-pane{padding:1.3vh .8vw;background:#edf6ff;color:#111;overflow:auto}
+.order-sheet{min-height:100%;background:#fff;border:1px solid #d6d9df;border-radius:10px;padding:1vh .8vw;display:flex;flex-direction:column}
+.order-pane h2{font-size:clamp(14px,.85vw,22px);letter-spacing:0;color:#111;margin:0}
+.order-label{border-bottom:1px solid #ddd;padding:6px 1.65vw 10px}
+.order-pane p{color:#555}
+.order-pane .primary,.order-pane .ghost{color:#fff;background:#448ff3;border:0}
+.order-pane .primary:hover,.order-pane .ghost:hover{background:#337cdb}
+.order-head{padding:13px 12px;margin:0;align-items:center}
+.order-card{background:#e8f1fe;color:#111;border:1px solid #d6e3f6;max-width:760px;margin-inline:12px}
+.order-card small{color:#555}
+.order-edit{display:grid;grid-template-columns:29% 35% 34%;gap:1%;flex:1;align-items:stretch;padding:1.1vh .4vw 1.2vh}
+.order-inputs{display:flex;flex-direction:column;min-width:0;padding:2.9vh 1vw}
+.order-inputs h3{border-left:3px solid #5097f6;padding-left:6px;font-size:clamp(13px,.8vw,21px);margin-bottom:3.6vh}
+.fields{background:none;border:0;border-radius:0;padding:0;display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:8px}
+.fields label{display:grid;grid-template-columns:minmax(58px,35%) minmax(0,1fr);align-items:center;gap:5px;color:#161616;font-size:clamp(10px,.74vw,18px)}
+.fields label>span{text-align:right;white-space:nowrap}
+.fields em{color:#ce3a31;font-style:normal}
+.fields input,.fields select,.fields textarea{width:100%;min-width:0;padding:4px 5px;border:1px solid #d8d8d8;border-radius:4px;background:#fff;color:#111;font:inherit;min-height:clamp(22px,3vh,45px)}
+.fields input[readonly]{background:#f4f4f5}
+.fields input::placeholder{color:#757575}
+.fields textarea{height:8.5vh;resize:none}
+.order-chart{align-self:center;width:100%;height:75vh;object-fit:contain}
+.order-detail{display:flex;flex-direction:column;gap:8px;min-width:0}
+.case-type-tabs{display:flex}
+.case-type-tabs button{flex:1;border:0;background:#d6e7fb;color:#575f6b;padding:5px 6px}
+.case-type-tabs button:first-child{border-radius:4px 0 0 0}
+.case-type-tabs button:last-child{border-radius:0 4px 0 0}
+.case-type-tabs button[aria-pressed="true"]{background:var(--scan-blue);color:#fff}
+.tooth-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f7f8fc;padding:7px 8px}
+.tooth-options button{background:#f3f3f4;border:1px solid #d5d5d7;border-radius:4px;color:#6c6c72;font-size:11px}
+.order-detail h3{font-size:12px}
+.tooth-list{flex:1;min-height:75px;display:flex;flex-direction:column;background:repeating-linear-gradient(#f7f8fd 0 7vh,#e6effc 7vh 14vh);border-radius:5px 5px 0 0}
+.tooth-list div{display:flex;justify-content:space-around;gap:3px;background:#438ff2;color:#fff;padding:4px 2px;font-size:11px;border-radius:5px 5px 0 0}
+.order-modes{display:flex;gap:12px;background:#f7f8fd;padding:5px;font-size:11px;flex-wrap:wrap}
+.order-modes label{display:flex;align-items:center;gap:4px}
+.order-modes input{appearance:none;width:25px;height:13px;background:#ccced2;border-radius:8px;cursor:pointer;margin:0}
+.order-modes input::before{content:"";display:block;width:11px;height:11px;border-radius:50%;background:white;margin:1px}
+.order-modes input:checked{background:var(--scan-blue)}
+.order-modes input:checked::before{margin-left:13px}
+.form-actions{justify-content:space-between;margin-top:1.4vh}
+.form-actions button{min-width:24%;border-radius:18px;padding:4px 7px;font-size:clamp(10px,.74vw,17px)}
+.form-actions [data-action="save-order"]{background:#08c596}
+.closed{background:radial-gradient(ellipse at 19% 70%,#94bcef,#345f8e 56%,#193954);color:#fff}
+.closed p{color:#edf5ff}
+.closed .desktop-icon{background:#3e87d5;border-color:#b5d8ff;color:#fff}
+.pet-unit{position:fixed;z-index:5;right:19px;bottom:16px;min-width:0;width:128px;height:139px;margin:0;gap:0;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;pointer-events:none;touch-action:none}
+.pet-art{width:111px;height:99px;pointer-events:auto;cursor:grab;touch-action:none}
+.pet-art:active{cursor:grabbing}
+.pet-art canvas{width:111px;height:99px}
+.pet-art::after{bottom:1px;left:14px;right:14px;height:10px;background:#20172c70}
+.voice-pill{font-size:11px;min-height:25px;padding:3px 9px;gap:5px;max-width:128px;box-shadow:0 3px 10px #18102255}
+.pet-hint{display:none}
+.voice-panel{position:fixed;z-index:6;width:min(294px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-shadow:0 10px 32px #13101c52}
+.voice-panel header{display:flex;align-items:center;justify-content:space-between}
+.voice-panel header .square{color:#675681}
+.voice-panel header .square:hover{background:#f1ebfb}
+.restore-pet{position:fixed;z-index:5;right:16px;bottom:15px;border-radius:50%;width:34px;height:34px;background:#ece1fc;color:#6445b6;box-shadow:0 4px 9px #15131c49}
+@media(max-width:880px){
+  .scan-tips{width:21%;height:37%}.feed{width:21%;height:37%}
+  .view-tools{top:23%}
+  .client-actions{width:70%;gap:3px}
+  .client-actions .ghost,.client-actions .primary{min-width:0;height:32px;padding:4px 6px;font-size:11px;gap:4px}
+  .client-actions>button{min-width:0!important}.action-group{gap:4px}
+  .reference-jaws{right:10%}
+}
+@media(max-width:600px){
+  .client-head{padding-inline:10px}.client-tools{gap:2px}.client-tools .client-login,.client-tools .secondary-tool{display:none}
+  .scan-nav{gap:5px;left:53%}
+  .scan-tips{width:26%;height:34%;top:9%;min-height:148px}.scan-tips ol{margin:4px 3px;font-size:9px}.scan-tips canvas{height:45%}
+  .feed{width:26%;height:23%;bottom:12%}
+  .device-box{top:9%;min-width:0;width:95px;padding:6px}
+  .view-tools{top:32%;gap:1px}
+  .client-actions{width:calc(100% - 14px);row-gap:4px;flex-wrap:wrap;justify-content:center}
+  .client-actions .icon{display:none}.client-actions .ghost,.client-actions .primary{font-size:10px}
+  .client-foot{bottom:11%;max-width:75%}
+  .pet-unit{bottom:65px;right:8px}
+  .order-edit{grid-template-columns:1fr 1fr;gap:7px}.order-inputs{padding:4px}.fields label{grid-template-columns:55px 1fr}.order-chart{height:45vh}.order-detail{grid-column:1/-1}.tooth-list{display:none}
+  .order-home{grid-template-columns:1fr}.order-home aside{display:grid;grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3M8 12h8m-4-4v8"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="m3 3 18 18M9 7V6a3 3 0 0 1 6 0v6m-6-1v1a3 3 0 0 0 5 2m-9-3v1a7 7 0 0 0 12 5m2-6v1m-7 7v3m-3 0h6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 6M4 5v6h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-7-7h18"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m14 5 7 7-7 7m7-7H3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-pet" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="5"/><path d="M2 12v3m20-3v3M12 7V4m-3 8v1m6-1v1m-5 3q2 2 4 0"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.1.8-1.7 1.3-1.7 2.5m0 3h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.2-6 10-6 10 6 10 6-3.2 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16m-14 0 1 13h10l1-13m-8 0V4h4v3m-4 4v5m4-5v5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 6 4 4M5 15l-1 5 5-1L20 8a2.8 2.8 0 0 0-4-4Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3Zm6 10v-7h6v7"/></symbol>
+  <symbol id="i-order" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5Zm10 0v5h4M8 12h8m-8 4h8"/><circle cx="9.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-model" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13q4-4 8 0t10 0m-12-6v3m6-3v4m-6 4v2m6-2v2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 14a9 8 0 0 0 18 0"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8a16 16 0 0 1 20 0M6 12a10 10 0 0 1 12 0m-9 4a5 5 0 0 1 6 0m-3 4h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-.7 3-2 1.2-3-.8L2 10l2.4 2.1.1 2.2L2.2 17l2.5 2.8 3-.9 2 1.1.6 2h3.6l.7-2.5 2-1.1 3 .8 2-3.2-2.1-2.1v-2.1l2.1-2.2-2-3.3-3 .9-2-1.1L14 3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
+  <symbol id="i-arch" viewBox="0 0 24 24"><path d="M3 18C1 2 23 2 21 18l-5 1c1-9-9-9-8 0Z"/></symbol>
+
+</svg>
+<section class="client" aria-label="SmartScan 模拟客户端">
+  <header class="client-head">
+    <span class="scan-brand">SmartScan</span>
+    <nav class="scan-nav" aria-label="客户端导航">
+      <button type="button" data-action="show-orders" aria-label="首页" title="首页"><svg class="icon"><use href="#i-home"/></svg></button>
+      <button type="button" data-action="show-orders" data-view="orders" aria-label="扫描订单" title="扫描订单"><svg class="icon"><use href="#i-order"/></svg></button>
+      <button type="button" data-action="show-scan" data-view="scan" aria-label="扫描" title="扫描"><svg class="icon"><use href="#i-scan"/></svg></button>
+      <button type="button" data-action="result" data-view="result" aria-label="模型结果" title="模型结果"><svg class="icon"><use href="#i-model"/></svg></button>
+      <button type="button" data-action="send" aria-label="发送" title="发送"><svg class="icon"><use href="#i-upload"/></svg></button>
+    </nav>
+    <div class="client-tools">
+      <button class="client-login" data-action="demo-login">登录</button>
+      <button class="square secondary-tool" data-action="toggle-feed" aria-label="实时预览" title="实时预览"><svg class="icon"><use href="#i-camera"/></svg></button>
+      <button class="square secondary-tool" data-action="connection" aria-label="扫描仪连接" title="扫描仪连接"><svg class="icon" style="color:#448fe9"><use href="#i-wifi"/></svg></button>
+      <button class="square" id="system-menu" aria-label="演示设置" title="演示设置" aria-haspopup="menu" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button class="square secondary-tool" data-action="close-app" aria-label="最小化客户端" title="最小化"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <button class="square secondary-tool" data-action="fullscreen" aria-label="切换全屏" title="切换全屏"><svg class="icon"><use href="#i-window"/></svg></button>
+      <button class="window-x" data-action="close-app" aria-label="关闭模拟客户端" title="关闭"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+  </header>
+  <div class="client-body" id="client-body">
+    <section class="viewer pane" id="viewer">
+      <div class="viewport" id="viewport">
+        <canvas id="model" aria-label="扫描模型预览，可拖动和缩放"></canvas>
+        <div class="phases" id="phases" aria-label="扫描对象"></div>
+        <div class="sr-only" id="stage-title"></div>
+        <section class="scan-panel scan-tips" id="scan-tips">
+          <header>扫描提示 <button class="square" data-action="toggle-tips" aria-label="关闭扫描提示"><svg class="icon"><use href="#i-x"/></svg></button></header>
+          <ol><li>请保持扫描前口内清洁，避免食物、口水等影响</li><li>建议沿图示方向进行扫描，扫描过程中请保持匀速移动</li><li>建议扫描头窗口与牙齿表面保持 3–5mm 距离</li></ol>
+          <canvas id="tip-picture" width="375" height="215" aria-hidden="true"></canvas>
+        </section>
+        <section class="scan-panel feed" id="feed">
+          <header><span><svg class="icon"><use href="#i-camera"/></svg> 实时预览</span></header>
+          <canvas id="scan-feed" width="426" height="580" aria-label="录屏中的扫描预览"></canvas>
+        </section>
+        <div class="scan-panel device-box" id="device-box">
+          <div class="device-line"><canvas id="scanner-picture" width="85" height="20" aria-hidden="true"></canvas><i class="dot"></i> 已连接</div>
+          <p>时间: <span id="scan-time">00:00:00</span></p><p>FPS: <span id="scan-fps">0</span></p><p>总帧数: <span id="frame-count">0</span></p><p>患者: <span id="scan-patient"></span></p>
+        </div>
+        <div class="reference-jaws" id="reference-jaws" hidden><div>上颌<canvas id="reference-upper" width="341" height="182"></canvas></div><div>下颌<canvas id="reference-lower" width="341" height="182"></canvas></div></div>
+        <div class="view-tools" id="view-tools"></div>
+        <div class="result-visibility" id="result-visibility" hidden>
+          <nav aria-label="模型视图">
+            <button class="active" data-action="both-jaws" aria-label="上下颌"><svg class="icon"><use href="#i-model"/></svg></button>
+            <button data-action="upper-jaw-only" aria-label="只显示上颌"><svg class="icon"><use href="#i-arch"/></svg></button>
+            <button data-action="lower-jaw-only" aria-label="只显示下颌"><svg class="icon" style="transform:rotate(180deg)"><use href="#i-arch"/></svg></button>
+            <button data-action="rotate-model" aria-label="切换模型视角"><svg class="icon"><use href="#i-reset"/></svg></button>
+          </nav>
+          <label><input type="range" id="alpha-upper" min="0" max="100" value="100" aria-label="上颌透明度"> 上颌透明度 <span><input type="checkbox" id="show-upper"> 隐藏</span></label>
+          <label><input type="range" id="alpha-lower" min="0" max="100" value="100" aria-label="下颌透明度"> 下颌透明度 <span><input type="checkbox" id="show-lower"> 隐藏</span></label>
+        </div>
+        <div class="processing" id="processing" hidden><div><strong id="processing-label"></strong><div class="track"><i id="processing-bar"></i><b id="processing-percent"></b></div></div></div>
+        <div class="edit-selection" id="edit-selection" hidden></div>
+        <div class="scan-editor" id="scan-editor" hidden>
+          <span>拖框隐藏预览中的局部区域</span>
+          <div class="action-group"><button data-action="undo-edit">撤销</button><button data-action="reset-edits">恢复全部</button><button data-action="cancel-edit">取消</button><button class="primary" data-action="save-edit">保存编辑</button></div>
+        </div>
+        <div class="client-actions" id="scan-actions"></div>
+      </div>
+    </section>
+    <section class="order-pane pane" id="orders" hidden><div class="order-home">
+      <aside>
+        <div class="order-info"><h2>欢迎</h2><p>演示用户</p><button class="primary" data-action="new-order"><svg class="icon"><use href="#i-plus"/></svg>新建订单</button></div>
+        <div class="order-info"><h2>扫描仪</h2><p>已连接</p><button class="primary" data-action="calibrate">校准</button></div>
+      </aside>
+      <div class="order-sheet">
+        <h2 class="order-label">扫描订单</h2>
+        <div class="order-head"><div class="order-filters" aria-label="订单筛选">
+          <button data-action="orders-all" aria-pressed="true">全部</button><button data-action="orders-created">已创建</button><button data-action="orders-done">扫描完成</button><button data-action="orders-sent">已发送</button>
+        </div><input id="order-search" class="order-search" type="search" placeholder="请输入患者姓名、订单编号" aria-label="搜索订单"></div>
+        <table class="order-table"><thead><tr><th>姓名</th><th>订单编号</th><th>状态</th><th>扫描详情</th><th>操作</th></tr></thead>
+          <tbody><tr id="order-row"><td id="order-summary"></td><td id="order-id"></td><td id="order-state"></td><td id="order-detail"></td><td><button class="ghost" data-action="resume-order">打开订单</button></td></tr></tbody>
+        </table>
+        <p id="no-orders" hidden>没有符合条件的订单</p>
+      </div>
+    </div></section>
+    <section class="order-pane pane" id="order-form" hidden><form id="case-form" class="order-sheet">
+      <h2 class="order-label">扫描订单</h2>
+      <div class="order-edit">
+        <div class="order-inputs"><h3>新建订单</h3><div class="fields">
+          <label><span><em>*</em> 订单编号</span><input id="order-number" readonly></label>
+          <label><span><em>*</em> 患者姓名</span><input id="patient" maxlength="35" required></label>
+          <label><span><em>*</em> 病例名称</span><input id="case-name" maxlength="50" required></label>
+          <label><span>医　生</span><select id="doctor"><option></option><option>演示医生</option></select></label>
+          <label><span>技　师</span><select id="technician"><option></option><option>演示技师</option></select></label>
+          <label><span>备　注</span><textarea id="case-notes" maxlength="120"></textarea></label>
+        </div></div>
+        <canvas class="order-chart" id="tooth-chart" width="790" height="1133" aria-label="牙位图"></canvas>
+        <div class="order-detail">
+          <div class="case-type-tabs" aria-label="病例类型"><button type="button" data-action="case-repair">修复/种植</button><button type="button" data-action="case-ortho">正畸</button></div>
+          <input id="case-type" type="hidden" value="正畸">
+          <label class="case-selector">牙位<select id="tooth-position" aria-label="选择牙位"><option value="">请选择</option></select></label>
+          <div class="tooth-options" aria-label="牙齿类型"><button type="button" data-tooth="牙冠">牙冠</button><button type="button" data-tooth="缺失牙">缺失牙</button><button type="button" data-tooth="对颌牙">对颌牙</button><button type="button" data-tooth="贴面">贴面</button><button type="button" data-tooth="嵌体">嵌体</button><button type="button" data-tooth="种植">种植</button></div>
+          <h3>牙齿列表 <button type="button" data-action="clear-tooth">清除牙位</button></h3><div class="tooth-list"><div><span>牙位</span><span>类　型</span><span>材料</span><span>牙色</span></div><section id="tooth-rows" aria-label="已选牙齿"></section></div>
+          <h3>术前扫描</h3><div class="order-modes"><label>术前扫描<input id="preop" type="checkbox"></label><label>石膏扫描<input id="plaster" type="checkbox"></label></div>
+          <div class="form-actions"><button type="button" class="ghost" data-action="save-order">保存</button><button type="submit" class="primary"><svg class="icon"><use href="#i-scan"/></svg>扫描</button><button type="button" class="ghost" data-action="cancel-order">取消</button></div>
+        </div>
+      </div>
+    </form></section>
+    <section class="closed pane" id="closed" hidden><div><div class="desktop-icon"><svg class="icon"><use href="#i-window"/></svg></div><h2>SmartScan 已关闭</h2><p>点右下角的小扫，试试语音打开 SmartScan。</p><button class="primary" data-action="open-app">打开 SmartScan</button></div></section>
+  </div>
+  <footer class="client-foot" role="status" id="client-status"></footer>
+</section>
+<div class="pet-unit" id="pet-unit" data-state="idle">
+  <button class="pet-art" id="pet-art" data-action="wake" aria-label="小扫，点击唤醒，右键菜单，拖动可移动" aria-haspopup="menu" aria-expanded="false" title="点击唤醒 · 右键菜单 · 拖动移动"><canvas id="pet-canvas" width="324" height="290"></canvas></button>
+  <div class="voice-pill" id="voice-pill" role="status" hidden></div>
+</div>
+<button class="square restore-pet" id="restore-pet" data-action="restore-pet" aria-label="显示小扫" title="显示小扫" hidden><svg class="icon"><use href="#i-pet"/></svg></button>
+<section class="voice-panel" id="voice-panel" aria-label="语音演示" hidden>
+  <header><h2><svg class="icon"><use href="#i-mic"/></svg>语音演示</h2><button class="square" data-action="close-voice-panel" aria-label="收起语音演示" title="收起语音演示"><svg class="icon"><use href="#i-x"/></svg></button></header>
+  <p class="aside-note">点击示例或输入一句话，模拟识别。</p>
+  <button class="primary wake" data-action="wake" id="wake-button"></button>
+  <form class="voice-input" id="voice-form">
+    <label class="sr-only" for="voice-text">输入模拟语音指令</label>
+    <input id="voice-text" placeholder="输入模拟语音指令" maxlength="120" autocomplete="off" required>
+    <button class="square" type="submit" aria-label="提交模拟语音指令" title="提交指令"><svg class="icon"><use href="#i-next"/></svg></button>
+  </form>
+  <div class="suggestions" id="suggestions" aria-label="当前语音示例"></div>
+  <div class="transcript" id="transcript" role="status">等待第一条指令</div>
+</section>
+
+<div class="context" id="context" role="menu" aria-label="桌宠右键菜单" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+const byId = id => document.getElementById(id);
+const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+const button = (action, label, symbol, style = 'ghost', disabled = false) =>
+  '<button class="' + style + '" data-action="' + action + '"' + (disabled ? ' disabled' : '') + '>' +
+  (symbol ? icon(symbol) : '') + label + '</button>';
+
+const stages = ['订单', '上颌', '下颌', '一次咬合', '二次咬合', '结果'];
+const nextPhrases = ['', '切到下颌', '一次咬合', '二次咬合', '查看结果'];
+const wakePhrase = '你好小扫';
+const wave = '<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+const voiceLabels = {
+  idle: '等待唤醒', listening: '正在语音中', processing: '正在识别',
+  success: '已接收指令', error: '请重试', muted: '语音已暂停'
+};
+const seedCase = { id: 'SS-0001', patient: '演示患者', name: '正畸初诊', type: '正畸', doctor:'', technician:'', notes:'', preop:false, plaster:false };
+const emptyStage = () => ({progress:0,done:false,locked:false});
+const newScan = () => Array.from({length: 6}, emptyStage);
+const newEdits = () => Array.from({length: 6}, () => []);
+let state;
+let processingTimer;
+let voiceTimer;
+let finishVoice;
+let caseCounter;
+let menuFrom;
+let modelView;
+let toastTimer;
+let petPosition;
+let petDrag;
+let suppressPetClick = false;
+
+function reset() {
+  clearTimeout(processingTimer);
+  clearTimeout(voiceTimer);
+  clearTimeout(finishVoice);
+  clearTimeout(toastTimer);
+  hideMenu(false);
+  if (byId('dialog').open) byId('dialog').close();
+  state = {
+    view: 'scan', stage: 1, mode: 'ready', scan: newScan(), order: {...seedCase}, newDraft: false,
+    petHidden: false, voiceOpen: false, voice: 'idle', muted: false, speech: '', reply: '', edit: false,
+    tips: true, feed: true, elapsed: 0, frames: 0, notice: '', savedEdits:newEdits(), draftEdits:[],
+    teeth:{}, orderFilter:'all', sent:false
+  };
+  byId('order-search').value = '';
+  petPosition = null;
+  byId('pet-unit').removeAttribute('style');
+  caseCounter = 1;
+  byId('voice-text').value = '';
+  for (const side of ['upper','lower']) {
+    byId('show-' + side).checked = false;
+    byId('alpha-' + side).value = '100';
+  }
+  resetView();
+  render();
+}
+
+function resetView() {
+  modelView = { yaw: -.32, pitch: state.stage >= 3 ? .24 : .85, zoom: 1, panX: 0, panY: 0, interactive: false, grid: false };
+}
+
+function render() {
+  const closed = state.view === 'closed';
+  const viewerOpen = ['scan','result'].includes(state.view);
+  document.querySelector('.scan-nav').hidden = closed;
+  document.querySelector('.client-tools').hidden = closed;
+  for (const nav of document.querySelectorAll('.scan-nav button')) {
+    const current = nav.dataset.view === (state.view === 'form' ? 'orders' : state.view);
+    if (current) nav.setAttribute('aria-current','page');
+    else nav.removeAttribute('aria-current');
+    nav.disabled = state.edit || state.mode === 'processing' ||
+      (nav.dataset.action === 'send' && state.view !== 'result') ||
+      (nav.dataset.view === 'result' && !state.scan[4].done);
+  }
+  byId('viewer').hidden = !viewerOpen;
+  byId('orders').hidden = state.view !== 'orders';
+  byId('order-form').hidden = state.view !== 'form';
+  byId('closed').hidden = !closed;
+  renderNotice();
+  renderOrders();
+  renderOrderDetails();
+  if (viewerOpen) renderViewer();
+  renderVoice();
+}
+
+function renderOrders() {
+  const {patient,id,type,name} = state.order;
+  const query = byId('order-search').value.trim().toLowerCase();
+  const status = state.sent ? 'sent' : state.scan[4].done ? 'done' : 'created';
+  const match = (state.orderFilter === 'all' || state.orderFilter === status) && (patient + ' ' + id).toLowerCase().includes(query);
+  byId('order-row').hidden = !match;
+  byId('no-orders').hidden = match;
+  byId('order-summary').textContent = patient;
+  byId('order-id').textContent = id;
+  byId('order-detail').textContent = type + ' · ' + name;
+  byId('order-state').textContent = {created:'已创建',done:'扫描完成',sent:'已发送'}[status];
+  for (const option of document.querySelectorAll('.order-filters button')) {
+    option.setAttribute('aria-pressed',String(option.dataset.action === 'orders-' + state.orderFilter));
+  }
+}
+
+function renderOrderDetails() {
+  const repair = byId('case-type').value === '修复 / 种植';
+  const position = byId('tooth-position');
+  const tooth = position.value;
+  position.disabled = !repair;
+  for (const [action,selected] of [['case-repair',repair],['case-ortho',!repair]]) {
+    document.querySelector('[data-action="' + action + '"]').setAttribute('aria-pressed',String(selected));
+  }
+  for (const option of document.querySelectorAll('[data-tooth]')) {
+    option.disabled = !repair || !tooth;
+    option.setAttribute('aria-pressed',String(repair && state.teeth[tooth] === option.dataset.tooth));
+  }
+  document.querySelector('[data-action="clear-tooth"]').disabled = !repair || !state.teeth[tooth];
+  byId('tooth-rows').replaceChildren(...(repair ? Object.entries(state.teeth) : []).map(([position,type]) => {
+    const row = document.createElement('div');
+    row.className = 'tooth-row';
+    for (const value of [position,type,'—','—']) {
+      const cell = document.createElement('span');
+      cell.textContent = value;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
+function renderNotice() {
+  const status = byId('client-status');
+  if (status.textContent === state.notice) return;
+  clearTimeout(toastTimer);
+  status.textContent = state.notice;
+  status.classList.toggle('visible',Boolean(state.notice));
+  toastTimer = setTimeout(() => status.classList.remove('visible'),2800);
+}
+
+function renderProgress() {
+  const seconds = Math.floor(state.elapsed / 1000);
+  byId('scan-time').textContent = new Date(seconds * 1000).toISOString().slice(11,19);
+  byId('scan-fps').textContent = state.mode === 'running' ? '9' : '0';
+  byId('frame-count').textContent = state.frames;
+  byId('scan-patient').textContent = state.order.patient;
+}
+
+function renderViewer() {
+  const result = state.view === 'result';
+  const data = state.scan[state.stage];
+  const busy = state.mode === 'processing';
+  const running = state.mode === 'running';
+  byId('model').classList.toggle('editing',state.edit);
+  byId('scan-editor').hidden = !state.edit;
+  document.querySelector('[data-action="undo-edit"]').disabled = !state.draftEdits.length;
+  document.querySelector('[data-action="reset-edits"]').disabled = !state.draftEdits.length;
+  byId('stage-title').textContent = result ? '三维模型结果' : stages[state.stage] + (state.stage < 3 ? '扫描' : '采集');
+  byId('phases').innerHTML = result ?
+    toolButton('both-jaws','显示上下颌','model') + toolButton('rotate-model','旋转模型','reset') + toolButton('view-reset','复位','scan') :
+    ['上颌','下颌','咬合'].map((label,index) => {
+      const current = Math.min(3,state.stage) === index+1;
+      return '<button type="button" data-action="stage-' + (index+1) + '"' +
+        (current ? ' aria-current="step"' : '') + (busy || state.edit ? ' disabled' : '') + '>' + label + '</button>';
+    }).join('');
+  byId('scan-tips').hidden = result || !state.tips;
+  byId('feed').hidden = result || !state.feed;
+  byId('device-box').hidden = result;
+  byId('reference-jaws').hidden = result || state.stage !== 3;
+  const viewTools = byId('view-tools');
+  viewTools.classList.toggle('result-tools',result);
+  const tools = [
+    ['rotate-model','旋转模型','reset',modelView.interactive],
+    ['view-reset','复位视图','scan'],
+    ['zoom-in','放大模型','plus'],
+    ['grid','网格','grid',modelView.grid]
+  ];
+  if (result) tools.push(['','测量','minus'],['view-color','原始模型颜色','eye']);
+  else {
+    tools.unshift(['toggle-tips','扫描提示','settings']);
+    tools.push(['toggle-feed','实时预览','camera'],['','锁定视图','lock'],['zoom-out','缩小模型','minus'],
+      ['','高清显示','eye'],['view-color','原始模型颜色','eye'],['','智能口内','arch']);
+  }
+  viewTools.style.gridTemplateRows = 'repeat(' + tools.length + ',1fr)';
+  viewTools.innerHTML = '<canvas id="tool-pictures" width="70" height="' + (result ? 472 : 830) + '" aria-hidden="true"></canvas>' +
+    tools.map(([action,label,symbol,active]) => toolButton(action,label,symbol,active)).join('');
+  byId('processing').hidden = !busy;
+  if (busy) byId('processing-label').textContent = state.processingLabel;
+  byId('result-visibility').hidden = !result;
+  if (!result) renderProgress();
+  byId('scan-actions').classList.toggle('result-actions',result);
+  if (result) {
+    byId('scan-actions').innerHTML = button('return-scan','返回扫描','back','ghost',state.edit) +
+      button('edit','编辑','edit',state.edit ? 'primary' : 'ghost',state.edit) + button('send','去发送','next','ghost',state.edit);
+  } else {
+    const finished = data.done;
+    const canComplete = !busy && !state.edit && data.progress && !finished;
+    const scanControl = running ? '暂停' : '开始';
+    byId('scan-actions').innerHTML = button('back-order','返回订单','back','ghost',busy || state.edit) +
+      '<div class="action-group">' +
+      button(running ? 'pause' : 'start', scanControl, running ? 'pause' : 'play',
+        running ? 'primary' : 'ghost', busy || finished || data.locked || state.edit) +
+      button('clear','清除','trash','ghost',busy || running || !data.progress || data.locked || state.edit) +
+      (state.stage <= 2
+        ? button('edit','编辑','edit',state.edit ? 'primary' : 'ghost',busy || running || !data.progress || data.locked || state.edit) +
+          button('lock',data.locked ? '解锁' : '锁定','lock','ghost',busy || running || !data.progress || state.edit)
+        : button('stage-3','一次咬合','arch',state.stage === 3 ? 'primary' : 'ghost',busy || state.edit) +
+          button('stage-4','二次咬合','arch',state.stage === 4 ? 'primary' : 'ghost',busy || state.edit || !state.scan[3].done)) +
+      button(finished && state.stage === 4 ? 'result' : 'complete', finished && state.stage === 4 ? '查看结果' : '完成',
+        'check','ghost',!canComplete && !(finished && state.stage === 4 && !busy)) + '</div>' +
+      button('preview-design','预设计','next','ghost',busy || running || state.edit || !data.progress);
+  }
+  requestAnimationFrame(drawModel);
+}
+
+function toolButton(action,label,symbol,active = false) {
+  return '<button type="button" class="square' + (active ? ' active' : '') + '" data-action="' + action +
+    '" aria-label="' + label + '" title="' + label + '"' + (action ? '' : ' disabled') + '>' + icon(symbol) + '</button>';
+}
+
+function suggestions() {
+  if (state.view === 'closed') return ['打开 SmartScan'];
+  if (state.view === 'orders') return ['新建订单'];
+  if (state.view === 'form') return ['患者姓名小林，病例名称正畸初诊', '进入扫描'];
+  if (state.view === 'result') return ['返回扫描', '去发送'];
+  if (state.mode === 'processing') return [];
+  if (state.mode === 'done') return [nextPhrases[state.stage]];
+  const start = state.mode === 'paused' || state.scan[state.stage].progress ? '继续扫描' : '开始扫描';
+  if (state.mode === 'running') return ['暂停扫描', '完成扫描'];
+  return state.scan[state.stage].progress ? [start, '完成扫描'] : [start];
+}
+
+function renderVoice() {
+  const unit = byId('pet-unit');
+  const voice = state.voice;
+  const active = voice === 'listening' || voice === 'processing';
+  unit.hidden = state.petHidden;
+  unit.dataset.state = voice;
+  byId('restore-pet').hidden = !state.petHidden;
+  byId('voice-panel').hidden = !state.voiceOpen || state.petHidden;
+  byId('voice-pill').hidden = voice === 'idle';
+  byId('voice-pill').innerHTML = (active ? wave : icon(voice === 'muted' ? 'mute' : voice === 'success' ? 'check' : 'mic')) + voiceLabels[voice];
+  const wake = byId('wake-button');
+  wake.innerHTML = icon(voice === 'muted' ? 'mute' : voice === 'listening' ? 'x' : 'mic') +
+    (voice === 'listening' ? '结束语音' : voice === 'muted' ? '恢复语音唤醒' : voice === 'processing' ? '正在识别…' : '模拟语音唤醒');
+  wake.disabled = voice === 'processing';
+  byId('voice-text').disabled = voice === 'processing' || state.muted;
+  byId('voice-form').querySelector('button').disabled = byId('voice-text').disabled;
+  const chips = suggestions().filter(Boolean);
+  const chipsView = byId('suggestions');
+  chipsView.replaceChildren(...chips.map(phrase => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = phrase;
+    chip.dataset.phrase = phrase;
+    chip.disabled = state.muted || voice === 'processing';
+    return chip;
+  }));
+  const transcript = byId('transcript');
+  transcript.replaceChildren();
+  if (state.speech) {
+    const strong = document.createElement('b');
+    strong.textContent = '「' + state.speech + '」';
+    transcript.append(strong, ' ' + (state.reply || '正在识别…'));
+  } else {
+    transcript.textContent = voice === 'listening' ? '正在聆听，等待指令…' : '等待第一条指令';
+  }
+  drawPet(voice);
+  positionVoicePanel();
+}
+
+function fillForm(order) {
+  byId('order-number').value = order.id;
+  byId('patient').value = order.patient;
+  byId('case-name').value = order.name;
+  byId('case-type').value = order.type;
+  byId('doctor').value = order.doctor || '';
+  byId('technician').value = order.technician || '';
+  byId('case-notes').value = order.notes || '';
+  byId('preop').checked = Boolean(order.preop);
+  byId('plaster').checked = Boolean(order.plaster);
+  byId('tooth-position').value = '';
+  state.teeth = {...order.teeth};
+  for (const id of ['patient','case-name']) byId(id).setCustomValidity('');
+}
+
+function saveForm(enter) {
+  const patient = byId('patient');
+  const name = byId('case-name');
+  patient.setCustomValidity(patient.value.trim() ? '' : '请输入患者姓名');
+  name.setCustomValidity(name.value.trim() ? '' : '请输入病例名称');
+  if (!byId('case-form').reportValidity()) return {error: '请补全患者姓名和病例名称'};
+  if (state.newDraft) {
+    state.scan = newScan();
+    state.savedEdits = newEdits();
+    state.elapsed = 0;
+    state.frames = 0;
+    state.sent = false;
+  }
+  state.newDraft = false;
+  state.order = {id: byId('order-number').value, patient: patient.value.trim(), name: name.value.trim(), type: byId('case-type').value};
+  Object.assign(state.order,{
+    doctor:byId('doctor').value, technician:byId('technician').value, notes:byId('case-notes').value,
+    preop:byId('preop').checked, plaster:byId('plaster').checked,
+    teeth:byId('case-type').value === '正畸' ? {} : {...state.teeth}
+  });
+  if (!enter) {
+    state.view = 'orders';
+    return '订单已保存';
+  }
+  state.view = 'scan';
+  const unfinished = state.scan.slice(1,5).findIndex(scan => !scan.done);
+  state.stage = unfinished === -1 ? 4 : unfinished + 1;
+  state.mode = state.scan[state.stage].done ? 'done' : state.scan[state.stage].progress ? 'paused' : 'ready';
+  state.edit = false;
+  resetView();
+  return '已进入' + stages[state.stage] + '采集';
+}
+
+function goStage(stage) {
+  if (state.view !== 'scan' || state.mode === 'processing') return {error: '请先进入扫描工作台'};
+  if (state.stage === stage) return '当前为' + stages[stage];
+  if (state.mode === 'running') return {error: '请先暂停或完成当前采集'};
+  if (state.edit) return {error: '请先结束编辑'};
+  const missing = state.scan.slice(1, stage).findIndex(scan => !scan.done);
+  if (missing >= 0) return {error: '请先完成' + stages[missing + 1]};
+  state.stage = stage;
+  const target = state.scan[stage];
+  state.mode = target.done ? 'done' : target.progress ? 'paused' : 'ready';
+  state.edit = false;
+  resetView();
+  return '已切换到' + stages[stage];
+}
+
+function showResult() {
+  state.view = 'result';
+  state.stage = 5;
+  state.mode = 'done';
+  state.notice = '三维模型已生成，可以检查模型或选择发送单位。';
+  resetView();
+  render();
+}
+
+function finishScan() {
+  if (state.view !== 'scan' || state.mode === 'processing') return {error: '当前无法完成扫描'};
+  if (state.edit) return {error: '请先保存或取消编辑'};
+  const data = state.scan[state.stage];
+  if (data.done) return '当前阶段已完成';
+  if (!data.progress) return {error: '请先开始采集'};
+  data.done = true;
+  data.progress = 100;
+  if (state.stage < 4) {
+    const stage = state.stage;
+    startProcessing('完成扫描',720,() => {
+      state.mode = 'done';
+      state.notice = stages[stage] + '已完成，可以' + nextPhrases[stage];
+      render();
+    });
+    return stages[stage] + '已完成，正在处理';
+  }
+  startProcessing('正在处理扫描数据',1150,() => {
+    startProcessing('正在生成结果',1300,showResult);
+    render();
+  });
+  return '二次咬合已完成，开始处理扫描数据';
+}
+
+function startProcessing(label,duration,complete) {
+  clearTimeout(processingTimer);
+  state.mode = 'processing';
+  state.processingLabel = label;
+  state.processingDeadline = performance.now() + duration;
+  state.processingDuration = duration;
+  updateProcessing();
+  processingTimer = setTimeout(complete,duration);
+}
+
+function updateProcessing() {
+  if (state.mode !== 'processing') return;
+  const percent = Math.min(100, Math.max(3, Math.round(100 * (1 - (state.processingDeadline - performance.now()) / state.processingDuration))));
+  byId('processing-bar').style.width = percent + '%';
+  byId('processing-percent').textContent = percent + '%';
+}
+
+function dialog(title, content, confirmLabel, onConfirm) {
+  const modal = byId('dialog');
+  modal.innerHTML = '<h2 id="dialog-title">' + title + '</h2>' + content +
+    '<div class="dialog-actions"><button class="soft" data-action="close-dialog">' +
+    (onConfirm ? '取消' : '关闭') + '</button>' +
+    (onConfirm ? '<button class="primary" id="confirm-dialog">' + confirmLabel + '</button>' : '') + '</div>';
+  if (!modal.open) modal.showModal();
+  if (onConfirm) byId('confirm-dialog').onclick = () => {
+    const message = onConfirm();
+    if (message) state.notice = message;
+    modal.close();
+    render();
+  };
+}
+
+const actions = {
+  'open-app'() {
+    if (state.view === 'closed') {
+      state.view = 'orders';
+      return 'SmartScan 已打开';
+    }
+    document.querySelector('.client-head .window-x').focus({preventScroll:true});
+    return 'SmartScan 已在前台';
+  },
+  'show-orders'() {
+    if (state.mode === 'running') state.mode = 'paused';
+    state.edit = false;
+    state.view = 'orders';
+    return '已打开订单列表';
+  },
+  'show-scan'() {
+    if (state.view === 'result') return actions['return-scan']();
+    if (state.view === 'form') return saveForm(true);
+    if (state.view !== 'scan') {
+      actions['resume-order']();
+      return saveForm(true);
+    }
+  },
+  'stage-1'() { return goStage(1); },
+  'stage-2'() { return goStage(2); },
+  'stage-3'() { return goStage(3); },
+  'stage-4'() { return goStage(4); },
+  'case-ortho'() { byId('case-type').value = '正畸'; },
+  'case-repair'() { byId('case-type').value = '修复 / 种植'; },
+  'clear-tooth'() { delete state.teeth[byId('tooth-position').value]; },
+  'orders-all'() { state.orderFilter = 'all'; },
+  'orders-created'() { state.orderFilter = 'created'; },
+  'orders-done'() { state.orderFilter = 'done'; },
+  'orders-sent'() { state.orderFilter = 'sent'; },
+  calibrate() {
+    dialog('扫描仪校准','<p>确认后模拟扫描仪校准。</p>','开始校准',() => '模拟校准完成');
+  },
+  'demo-login'() { return '当前为本地演示'; },
+  connection() { return '扫描仪为模拟连接'; },
+  'toggle-tips'() { state.tips = !state.tips; },
+  'toggle-feed'() { state.feed = !state.feed; },
+  fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen()?.catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  },
+  'close-app'() {
+    clearTimeout(processingTimer);
+    if (state.mode === 'processing') state.mode = 'done';
+    if (state.mode === 'running') state.mode = 'paused';
+    state.edit = false;
+    state.view = 'closed';
+    return 'SmartScan 已关闭，桌宠仍可唤醒';
+  },
+  'new-order'() {
+    if (state.view === 'closed') return {error: '请先打开 SmartScan'};
+    if (state.view !== 'orders') return {error: '请先返回订单列表'};
+    state.view = 'form';
+    state.newDraft = true;
+    fillForm({id:'SS-' + String(++caseCounter).padStart(4,'0'),patient:'',name:'',type:'正畸'});
+    return '已新建订单，请填写病例信息';
+  },
+  'resume-order'() {
+    state.view = 'form';
+    state.newDraft = false;
+    fillForm(state.order);
+    return '已打开订单';
+  },
+  'cancel-order'() { state.view = 'orders'; return '已返回订单列表'; },
+  'save-order'() { return saveForm(false); },
+  'enter-scan'() {
+    return state.view === 'form' ? saveForm(true) : {error: '请先打开订单填写信息'};
+  },
+  'back-order'() {
+    if (state.view !== 'scan' || state.mode === 'processing' || state.edit) return {error: '当前无法返回订单'};
+    if (state.mode === 'running') state.mode = 'paused';
+    return actions['resume-order']();
+  },
+  start() {
+    if (state.view !== 'scan' || state.mode === 'processing') return {error:'请先进入扫描工作台'};
+    const data = state.scan[state.stage];
+    if (data.done) return {error:'本阶段已完成，请切换到下一步'};
+    if (data.locked || state.edit) return {error:'请先解除锁定或结束编辑'};
+    if (state.mode === 'running') return stages[state.stage] + '正在采集';
+    const verb = data.progress ? '继续' : '开始';
+    state.mode = 'running';
+    data.progress = Math.max(data.progress, 6);
+    return '已' + verb + stages[state.stage] + '采集';
+  },
+  pause() {
+    if (state.view !== 'scan' || state.mode !== 'running') return {error:'当前没有进行中的扫描'};
+    state.mode = 'paused';
+    return '已暂停' + stages[state.stage] + '采集';
+  },
+  complete: finishScan,
+  'return-scan'() {
+    if (state.view !== 'result' || state.edit) return {error:'请先进入模型结果页并结束编辑'};
+    state.view = 'scan';
+    state.stage = 4;
+    state.mode = 'done';
+    resetView();
+    return '已返回二次咬合';
+  },
+  result() {
+    if (state.view === 'result') return '已打开模型结果';
+    if (state.scan[4].done && ['orders','form'].includes(state.view)) state.view = 'scan';
+    if (state.view !== 'scan' || state.mode === 'processing' || !state.scan[4].done) return {error:'请先完成两次咬合采集'};
+    showResult();
+    return '已打开模型结果';
+  },
+  clear() {
+    if (state.view !== 'scan' || !['paused','done'].includes(state.mode) || state.scan[state.stage].locked || state.edit) {
+      return {error:'请先暂停采集，并解除锁定或结束编辑'};
+    }
+    dialog('清除' + stages[state.stage] + '数据？','<p>本阶段及其之后的采集进度将重置。</p>','确认清除',() => {
+      for (let index = state.stage; index < 6; index++) {
+        state.scan[index] = emptyStage();
+        state.savedEdits[index] = [];
+      }
+      state.sent = false;
+      state.mode = 'ready';
+      return '已清除采集数据';
+    });
+    return '请在 SmartScan 确认清除';
+  },
+  edit() {
+    state.edit = true;
+    state.draftEdits = [...state.savedEdits[state.stage]];
+    resetView();
+  },
+  'undo-edit'() { state.draftEdits.pop(); },
+  'reset-edits'() { state.draftEdits = []; },
+  'cancel-edit'() { state.edit = false; return '已取消编辑'; },
+  'save-edit'() {
+    state.savedEdits[state.stage] = [...state.draftEdits];
+    state.edit = false;
+    return '已保存预览编辑';
+  },
+  'preview-design'() {
+    dialog('预设计','<p>可在预览中隐藏局部区域，并保存本次演示调整。</p>','进入编辑',() => {
+      actions.edit();
+    });
+  },
+  lock() {
+    const data = state.scan[state.stage];
+    data.locked = !data.locked;
+    return data.locked ? '当前数据已锁定' : '当前数据已解锁';
+  },
+  send() {
+    if (state.view !== 'result' || state.edit) return {error:'请先生成模型结果并结束编辑'};
+    dialog('选择发送单位','<p>选择一个演示单位，并确认发送。</p><select id="recipient" aria-label="发送单位"><option>演示加工中心</option><option>演示正畸中心</option></select>','确认模拟发送',
+      () => {
+        state.sent = true;
+        return '已模拟发送至' + byId('recipient').value;
+      });
+    return '请在 SmartScan 选择发送单位';
+  },
+  help() {
+    dialog('语音指令', '<ul><li>「你好小扫」唤醒桌宠。</li><li>「打开 SmartScan」「新建订单」进入建单。</li><li>「患者姓名小林，病例名称正畸初诊」填写订单，再说「进入扫描」。</li><li>「开始扫描」「暂停扫描」「继续扫描」「完成扫描」控制当前采集。</li><li>完成当前阶段后，说「切到下颌」「一次咬合」或「二次咬合」。</li><li>结果页可说「返回扫描」或「去发送」。</li></ul>');
+  },
+  'open-voice-panel'() { state.voiceOpen = true; },
+  'close-voice-panel'() {
+    state.voiceOpen = false;
+    if (state.voice === 'listening') {
+      state.voice = 'idle';
+      state.speech = '';
+    }
+  },
+  'hide-pet'() { actions['close-voice-panel'](); state.petHidden = true; },
+  'restore-pet'() { state.petHidden = false; },
+  'reset-pet-position'() {
+    petPosition = null;
+    byId('pet-unit').removeAttribute('style');
+  },
+  'rotate-model'() {
+    if (!state.edit) modelView.interactive = !modelView.interactive;
+  },
+  'view-color'() { modelView.interactive = false; },
+  'both-jaws'() { selectJaws(false,false); },
+  'upper-jaw-only'() { selectJaws(false,true); },
+  'lower-jaw-only'() { selectJaws(true,false); },
+  grid() { modelView.interactive = false; modelView.grid = !modelView.grid; },
+  'view-reset'() { resetView(); },
+  'zoom-in'() { modelView.zoom = Math.min(1.65,modelView.zoom + .16); drawModel(); },
+  'zoom-out'() { modelView.zoom = Math.max(.55,modelView.zoom - .16); drawModel(); }
+};
+
+function setVoice(voice, reply = '') {
+  state.voice = voice;
+  state.reply = reply;
+  renderVoice();
+}
+
+function toggleWake() {
+  if (state.voice === 'processing') return;
+  if (state.muted) {
+    toggleMute();
+    return;
+  }
+  clearTimeout(finishVoice);
+  const listening = state.voice !== 'listening';
+  if (listening) state.voiceOpen = true;
+  state.speech = '';
+  setVoice(listening ? 'listening' : 'idle');
+  if (listening) byId('voice-text').focus({preventScroll:true});
+}
+
+function toggleMute() {
+  clearTimeout(voiceTimer);
+  clearTimeout(finishVoice);
+  state.muted = !state.muted;
+  state.speech = '';
+  setVoice(state.muted ? 'muted' : 'idle');
+}
+
+const commands = new Map([
+  ['打开smartscan','open-app'],['启动smartscan','open-app'],['新建订单','new-order'],
+  ['进入扫描','enter-scan'],['开始扫描','start'],['开始','start'],['继续扫描','start'],['继续','start'],
+  ['暂停扫描','pause'],['暂停','pause'],['完成扫描','complete'],['完成','complete'],
+  ['返回订单','back-order'],['返回扫描','return-scan'],['查看结果','result'],['去发送','send'],['清除扫描','clear'],['清除','clear']
+]);
+const stageCommands = new Map([
+  ['切到上颌',1],['切换上颌',1],['切到下颌',2],['切换下颌',2],
+  ['一次咬合',3],['切到一次咬合',3],['二次咬合',4],['切到二次咬合',4]
+]);
+
+function interpret(phrase, command) {
+  if (commands.has(command)) return actions[commands.get(command)]();
+  if (stageCommands.has(command)) return goStage(stageCommands.get(command));
+  const fieldValues = [...phrase.matchAll(/(患者姓名|病例名称)\s*(?:是|叫|[:：])?\s*([^，,。；;]+?)(?=[，,。；;]|\s*(?:患者姓名|病例名称)|$)/g)];
+  if (!fieldValues.length) return {error:'没有识别到可执行的指令'};
+  if (state.view !== 'form') return {error:'请先打开订单表单'};
+  for (const [, label, value] of fieldValues) {
+    const field = byId(label === '患者姓名' ? 'patient' : 'case-name');
+    const sanitized = value.trim().slice(0, field.maxLength);
+    if (sanitized) {
+      field.value = sanitized;
+      field.setCustomValidity('');
+    }
+  }
+  return '已更新订单字段';
+}
+
+function submitVoice(text) {
+  if (state.muted || state.voice === 'processing') return;
+  const phrase = text.trim();
+  if (!phrase) return;
+  clearTimeout(finishVoice);
+  const command = phrase.replace(/[\s，。！？,.!?]/g,'').toLowerCase();
+  if (command === wakePhrase) {
+    state.speech = '';
+    setVoice('listening');
+    byId('voice-text').focus({preventScroll:true});
+    return;
+  }
+  state.speech = phrase;
+  const alreadyListening = state.voice === 'listening';
+  setVoice(alreadyListening ? 'processing' : 'listening');
+  voiceTimer = setTimeout(() => {
+    setVoice('processing');
+    voiceTimer = setTimeout(() => {
+      const outcome = interpret(phrase,command);
+      state.notice = outcome.error || outcome;
+      state.voice = outcome.error ? 'error' : 'success';
+      state.reply = state.notice;
+      render();
+      finishVoice = setTimeout(() => {
+        state.voice = 'idle';
+        renderVoice();
+      }, 3100);
+    }, 480);
+  }, alreadyListening ? 0 : 620);
+}
+
+function hideMenu(focusBack) {
+  byId('context').hidden = true;
+  byId('system-menu').setAttribute('aria-expanded','false');
+  byId('pet-art').setAttribute('aria-expanded','false');
+  if (focusBack) menuFrom?.focus();
+}
+
+function showMenu(x,y,origin,system = false) {
+  const menu = byId('context');
+  const available = state.view !== 'closed';
+  const entries = system ? [
+    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示' : '开启语音演示','mic'],
+    ['toggle-tips',state.tips ? '隐藏扫描提示' : '显示扫描提示','settings'],
+    ['reset','重置演示','reset']
+  ] : [
+    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示' : '开启语音演示','mic'],
+    ...(!state.muted ? [['wake',state.voice === 'listening' ? '结束语音' : '唤醒语音助手','mic','Ctrl + Space']] : []),
+    ['open-app',available ? '切回 SmartScan' : '打开 SmartScan','window'],
+    ['help','查看语音指令','help'],
+    null,
+    ['mute',state.muted ? '启用语音唤醒' : '暂停语音唤醒','mute'],
+    ['reset-pet-position','移回右下角','reset'],
+    ['hide-pet','隐藏桌宠','eye']
+  ];
+  menu.innerHTML = '<small>' + (system ? '演示设置' : '小扫桌宠') + '</small>' + entries.map(entry => {
+    if (!entry) return '<hr role="separator">';
+    const [action,label,symbol,key] = entry;
+    return '<button type="button" role="menuitem" data-action="' + action + '">' + icon(symbol) + label +
+      (key ? '<span class="menu-key">' + key + '</span>' : '') + '</button>';
+  }).join('');
+  menuFrom = origin;
+  origin.setAttribute('aria-expanded','true');
+  menu.hidden = false;
+  menu.style.left = Math.max(7,Math.min(x,innerWidth - menu.offsetWidth - 7)) + 'px';
+  menu.style.top = Math.max(7,Math.min(y,innerHeight - menu.offsetHeight - 7)) + 'px';
+  menu.querySelector('button').focus({preventScroll:true});
+}
+
+function menuFor(button) {
+  if (!byId('context').hidden) { hideMenu(true); return; }
+  const bounds = button.getBoundingClientRect();
+  showMenu(bounds.right - 224,bounds.bottom + 4,button,button.id === 'system-menu');
+}
+
+document.addEventListener('click',event => {
+  const target = event.target.closest('button');
+  if (target === byId('system-menu')) { menuFor(target); return; }
+  if (!byId('context').hidden) hideMenu(Boolean(target?.closest('#context')));
+  if (!target || target.disabled) return;
+  if (target.dataset.phrase) { submitVoice(target.dataset.phrase); return; }
+  if (target.dataset.tooth) {
+    state.teeth[byId('tooth-position').value] = target.dataset.tooth;
+    renderOrderDetails();
+    drawReferencePanels();
+    return;
+  }
+  const action = target.dataset.action;
+  if (!action) return;
+  if (action === 'wake') {
+    if (target === byId('pet-art') && suppressPetClick) return;
+    toggleWake();
+    return;
+  }
+  if (action === 'mute') { toggleMute(); return; }
+  if (action === 'reset') { reset(); return; }
+  if (action === 'close-dialog') { byId('dialog').close(); return; }
+  const outcome = actions[action]?.();
+  if (outcome) state.notice = outcome.error || outcome;
+  if (!action.startsWith('zoom-')) render();
+});
+
+byId('pet-unit').addEventListener('contextmenu',event => {
+  event.preventDefault();
+  const art = byId('pet-art');
+  const bounds = art.getBoundingClientRect();
+  const left = innerWidth - bounds.right > 234 ? bounds.right + 6 : bounds.left - 230;
+  showMenu(left,event.clientY,art);
+});
+document.addEventListener('keydown',event => {
+  if (event.ctrlKey && event.code === 'Space' && !byId('dialog').open) {
+    event.preventDefault();
+    if (!event.repeat) toggleWake();
+  }
+  if (event.target === byId('pet-art') && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10')) {
+    event.preventDefault();
+    menuFor(byId('pet-art'));
+  }
+  if (byId('context').hidden) return;
+  if (event.key === 'Escape') { hideMenu(true); return; }
+  const direction = {'ArrowDown':1,'ArrowUp':-1}[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const items = [...byId('context').querySelectorAll('button')];
+  const next = (items.indexOf(document.activeElement) + direction + items.length) % items.length;
+  items[next].focus();
+});
+window.addEventListener('scroll',() => hideMenu(false),{passive:true});
+window.addEventListener('resize',() => {
+  hideMenu(false);
+  if (petPosition) movePet(petPosition.x,petPosition.y);
+  positionVoicePanel();
+});
+byId('voice-form').addEventListener('submit',event => {
+  event.preventDefault();
+  submitVoice(byId('voice-text').value);
+  byId('voice-text').value = '';
+});
+byId('case-form').addEventListener('submit',event => {
+  event.preventDefault();
+  const outcome = saveForm(true);
+  state.notice = outcome.error || outcome;
+  render();
+});
+for (const id of ['patient','case-name']) byId(id).addEventListener('input',event => event.target.setCustomValidity(''));
+byId('order-search').addEventListener('input',renderOrders);
+for (const jaw of [1,2,3,4]) for (let tooth = 1; tooth <= 8; tooth++) {
+  const label = String(jaw * 10 + tooth);
+  byId('tooth-position').add(new Option(label,label));
+}
+byId('tooth-position').addEventListener('change',() => {
+  renderOrderDetails();
+  drawReferencePanels();
+});
+for (const id of ['show-upper','show-lower','alpha-upper','alpha-lower']) byId(id).addEventListener('input',drawModel);
+setInterval(() => {
+  if (state.view !== 'scan' || state.mode !== 'running') return;
+  const data = state.scan[state.stage];
+  data.progress = Math.min(100,data.progress + 6);
+  state.elapsed += 480;
+  state.frames += 4;
+  renderProgress();
+  drawModel();
+},480);
+setInterval(updateProcessing,80);
+
+function drawPet(voice) {
+  const canvas = byId('pet-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,162,145);
+  const gradient = (x,y,x2,y2,stops) => {
+    const color = ctx.createLinearGradient(x,y,x2,y2);
+    for (const [offset,fill] of stops) color.addColorStop(offset,fill);
+    return color;
+  };
+  const fill = (path,style) => { ctx.fillStyle = style; ctx.fill(new Path2D(path)); };
+  const oval = (x,y,rx,ry,style) => {
+    ctx.beginPath();
+    ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    ctx.fillStyle = style;
+    ctx.fill();
+  };
+  const stroke = (path,style,width) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(path));
+  };
+  const band = 'M 34 67 C 33 20 52 12 78 12 C 112 12 129 34 126 67';
+  stroke(band, gradient(40,18,132,65,[[0,'#b983ff'],[.42,'#784aca'],[1,'#472887']]), 8);
+  stroke('M 38 48 C 43 24 58 15 77 15 C 100 14 114 26 120 40','#d1b3ff',2.2);
+  oval(34,72,10,17,'#744eb1');
+  oval(126,72,11,17,'#5f389b');
+
+  const tooth = 'M 81 28 C 69 29 62 23 49 27 C 31 32 27 48 32 68 C 35 82 41 91 46 105 C 50 119 55 127 62 128 C 70 129 72 119 75 108 C 77 101 81 99 84 104 C 88 110 90 123 97 126 C 110 130 117 112 122 97 C 128 82 135 67 133 52 C 131 34 119 24 104 25 C 94 25 89 29 81 28 Z';
+  ctx.shadowBlur = 13;
+  ctx.shadowColor = '#4d257535';
+  ctx.shadowOffsetY = 7;
+  fill(tooth,gradient(50,25,109,124,[[0,'#ffffff'],[.35,'#fcfaff'],[.74,'#e7d7ff'],[1,'#af8ee4']]));
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  stroke(tooth,'#c8afea',1.1);
+  const glow = ctx.createRadialGradient(57,53,3,57,53,41);
+  glow.addColorStop(0,'#fff');
+  glow.addColorStop(1,'#fff0');
+  oval(60,51,33,25,glow);
+  stroke('M 46 48 Q 52 33 66 35','#ffffff',3);
+  stroke('M 70 31 Q 81 36 93 31','#d6c4ed',1.5);
+  oval(52,78,8,4,'#efaad7');
+  oval(107,78,8,4,'#efaad7');
+  const happy = voice === 'success';
+  const asleep = voice === 'muted';
+  if (happy || asleep) {
+    const eye = happy ? 'M 59 69 Q 65 61 71 69 M 88 69 Q 94 61 100 69' : 'M 59 68 Q 65 73 71 68 M 88 68 Q 94 73 100 68';
+    stroke(eye,'#36224f',2.7);
+  } else {
+    for (const x of [65,94]) {
+      oval(x,66,5.1,7.6,'#35224e');
+      oval(x - 1.4,63.2,1.65,2.15,'#f6efff');
+    }
+  }
+  if (voice === 'listening' || voice === 'processing') {
+    oval(80,80,4.6,5,'#6b43a5');
+  } else {
+    stroke(happy ? 'M 74 77 Q 80 89 87 77' : 'M 75 78 Q 81 84 86 78','#6b43a5',2.4);
+  }
+
+  const ear = gradient(21,61,40,87,[[0,'#be93fc'],[.53,'#9670e5'],[1,'#6640ad']]);
+  const rightEar = gradient(117,61,138,91,[[0,'#b689f5'],[1,'#6b40af']]);
+  fill('M 27 56 C 21 57 19 63 20 72 C 21 82 24 88 30 87 L 35 86 C 39 85 36 57 32 56 Z',ear);
+  fill('M 128 57 C 138 57 141 65 139 75 C 138 84 134 88 128 87 L 124 85 C 121 82 124 59 128 57 Z',rightEar);
+  stroke('M 25 63 Q 22 72 27 80','#e2cffc',1.7);
+  stroke('M 135 63 Q 138 71 134 79','#dfc6ff',1.7);
+  stroke('M 133 84 Q 129 96 111 98','#7250a7',2.7);
+  oval(109,98,4.1,2.7,voice === 'listening' ? '#ffffff' : '#a373e9');
+  if (voice === 'listening' || voice === 'processing') {
+    stroke('M 149 62 Q 154 72 149 82 M 12 61 Q 6 72 12 83','#9867e0',1.7);
+    stroke('M 154 58 Q 161 72 154 86 M 7 57 Q 0 72 7 87','#ac7dec',1.3);
+  } else if (voice !== 'muted') {
+    fill('M 142 26 Q 143 35 151 36 Q 144 37 142 46 Q 141 38 133 36 Q 141 34 142 26 Z','#b682f5');
+    fill('M 17 32 Q 18 37 23 38 Q 18 39 17 44 Q 16 39 11 38 Q 16 37 17 32 Z','#c49af7');
+  }
+}
+
+function positionVoicePanel() {
+  const panel = byId('voice-panel');
+  if (panel.hidden) return;
+  const pet = byId('pet-unit').getBoundingClientRect();
+  const gap = 10;
+  const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
+  let left;
+  let top = pet.top;
+  if (pet.left - gap - width >= 8) left = pet.left - gap - width;
+  else if (pet.right + gap + width <= innerWidth - 8) left = pet.right + gap;
+  else {
+    left = pet.right - width;
+    top = pet.top - height - gap >= 8 ? pet.top - height - gap : pet.bottom + gap;
+  }
+  panel.style.left = Math.max(8,Math.min(left,innerWidth - width - 8)) + 'px';
+  panel.style.top = Math.max(8,Math.min(top,innerHeight - height - 8)) + 'px';
+}
+
+function movePet(x,y) {
+  const unit = byId('pet-unit');
+  if (unit.hidden) return;
+  petPosition = {
+    x: Math.max(0,Math.min(x,innerWidth - unit.offsetWidth)),
+    y: Math.max(0,Math.min(y,innerHeight - unit.offsetHeight))
+  };
+  Object.assign(unit.style,{left:petPosition.x + 'px',top:petPosition.y + 'px',right:'auto',bottom:'auto'});
+  positionVoicePanel();
+}
+
+const petArt = byId('pet-art');
+petArt.addEventListener('pointerdown',event => {
+  if (event.button !== 0) return;
+  suppressPetClick = false;
+  const bounds = byId('pet-unit').getBoundingClientRect();
+  petDrag = {id:event.pointerId,x:event.clientX,y:event.clientY,left:bounds.left,top:bounds.top,moved:false};
+  petArt.setPointerCapture(event.pointerId);
+});
+petArt.addEventListener('pointermove',event => {
+  if (event.pointerId !== petDrag?.id) return;
+  const dx = event.clientX - petDrag.x;
+  const dy = event.clientY - petDrag.y;
+  if (!petDrag.moved && Math.hypot(dx,dy) < 5) return;
+  petDrag.moved = true;
+  suppressPetClick = true;
+  hideMenu(false);
+  movePet(petDrag.left + dx,petDrag.top + dy);
+});
+petArt.addEventListener('lostpointercapture',() => {
+  petDrag = null;
+  setTimeout(() => { suppressPetClick = false; },0);
+});
+
+const recordings = {
+  order:'assets/order.png',
+  upper:'assets/upper.png',
+  upperStart:'assets/upperStart.png',
+  upperSweep:'assets/upperSweep.png',
+  upperSide:'assets/upperSide.png',
+  lower:'assets/lower.png',
+  lowerStart:'assets/lowerStart.png',
+  lowerSide:'assets/lowerSide.png',
+  lowerGuide:'assets/lowerGuide.png',
+  first:'assets/first.png',
+  second:'assets/second.png',
+  result:'assets/result.png'
+};
+const frames = {};
+for (const [key,source] of Object.entries(recordings)) {
+  const frame = new Image();
+  frame.onload = () => {
+    drawReferencePanels();
+    drawModel();
+  };
+  frame.src = source;
+  frames[key] = frame;
+}
+
+function drawSlice(canvasId,key,rect) {
+  const frame = frames[key];
+  const canvas = byId(canvasId);
+  if (!frame?.naturalWidth || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(frame,...rect,0,0,canvas.width,canvas.height);
+}
+
+function drawReferencePanels() {
+  const key = ['upper','upper','lower','first','second','result'][state.stage];
+  const guide = key === 'lower' ? 'lowerGuide' : key;
+  drawSlice('tip-picture',guide,[48,335,381,230]);
+  drawSlice('scan-feed',currentRecording(),[25,900,426,580]);
+  drawSlice('scanner-picture','upper',[2312,110,82,21]);
+  drawSlice('reference-upper','first',[1968,971,339,177]);
+  drawSlice('reference-lower','first',[1968,1193,339,175]);
+  drawSlice('tooth-chart','order',[821,267,790,1117]);
+  if (state.view === 'result') drawSlice('tool-pictures','result',[2465,570,70,472]);
+  else drawSlice('tool-pictures','first',[2465,386,70,830]);
+}
+
+function currentRecording() {
+  const progress = state.scan[state.stage].progress;
+  if (!progress || progress === 100) return ['upper','upper','lower','first','second','result'][state.stage];
+  if (state.stage === 1) {
+    if (progress < 14) return 'upperStart';
+    if (progress < 39) return 'upperSweep';
+    if (progress < 68) return 'upperSide';
+    return 'upper';
+  }
+  if (state.stage === 2) {
+    if (progress < 35) return 'lowerStart';
+    if (progress < 70) return 'lowerSide';
+    return 'lower';
+  }
+  return state.stage === 3 ? 'first' : 'second';
+}
+
+function selectJaws(hideUpper,hideLower) {
+  byId('show-upper').checked = hideUpper;
+  byId('show-lower').checked = hideLower;
+  modelView.interactive = false;
+}
+
+function sceneTransform(width,height) {
+  const {zoom,panX,panY} = modelView;
+  const scale = Math.min(width/2560,height/1454)*zoom;
+  return {scale, left:width/2 - 1280*scale + panX, top:height/2 - 801*scale + panY};
+}
+
+function paintRecording(ctx,width,height) {
+  const key = currentRecording();
+  const frame = frames[key];
+  if (!frame?.naturalWidth) return false;
+  const crops = {
+    upper:[714,222,1340,1201], upperStart:[1150,664,260,284],
+    upperSweep:[560,450,1430,965], upperSide:[610,457,1765,904],
+    lower:[716,290,1154,1125], lowerStart:[560,378,1440,905], lowerSide:[450,555,1260,860],
+    first:[817,601,777,482], second:[955,510,894,555], result:[681,524,1240,900]
+  };
+  const [x,y,w,h] = crops[key];
+  const {scale,left,top} = sceneTransform(width,height);
+  const drawArea = (a,b,c,d) => ctx.drawImage(frame,a,b,c,d,left + a*scale,top + b*scale,c*scale,d*scale);
+  if (key === 'result') {
+    const split = 1059;
+    for (const [side,start,end] of [['upper',y,split],['lower',split,y+h]]) {
+      if (byId('show-' + side).checked) continue;
+      ctx.globalAlpha = Number(byId('alpha-' + side).value)/100;
+      drawArea(x,start,w,end-start);
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    if (state.stage === 3 || state.stage === 4) {
+      const biteZoom = .88 + .0012 * state.scan[state.stage].progress;
+      ctx.save();
+      ctx.translate(width/2,height/2);
+      ctx.scale(biteZoom,biteZoom);
+      ctx.translate(-width/2,-height/2);
+      drawArea(x,y,w,h);
+      ctx.restore();
+    } else drawArea(x,y,w,h);
+    if (key === 'upper' || key === 'lower') {
+      ctx.fillStyle = '#425062';
+      ctx.fillRect(left + 1782*scale,top + 285*scale,91*scale,91*scale);
+    }
+  }
+  const cuts = state.edit ? state.draftEdits : state.savedEdits[state.stage];
+  if (cuts.length) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const cut of cuts) ctx.fillRect(left + cut.x*scale,top + cut.y*scale,cut.w*scale,cut.h*scale);
+    ctx.restore();
+  }
+  if (modelView.grid) {
+    ctx.strokeStyle = '#ffffff27';
+    ctx.beginPath();
+    for (let x = 0; x < width; x += 40) { ctx.moveTo(x,0);ctx.lineTo(x,height); }
+    for (let y = 0; y < height; y += 40) { ctx.moveTo(0,y);ctx.lineTo(width,y); }
+    ctx.stroke();
+  }
+  return true;
+}
+
+const TAU = Math.PI * 2;
+const ivory = [252,239,219];
+const gum = [221,123,144];
+const archPoint = (angle,scale) => [scale * 102 * Math.sin(angle), scale * (104 * Math.cos(angle) - 25 * angle * angle - 14)];
+const power = (value,exponent) => Math.sign(value) * Math.pow(Math.abs(value),exponent);
+
+function buildArch(scale, base, crownDirection) {
+  const surfaces = [];
+  function surface(rowCount, sliceCount, coordinate, center, color, toothIndex) {
+    const grid = Array.from({length:rowCount + 1},(_,row) =>
+      Array.from({length:sliceCount},(_,slice) => coordinate(row / rowCount,slice / sliceCount * TAU)));
+    for (let row = 0; row < rowCount; row++) {
+      for (let slice = 0; slice < sliceCount; slice++) {
+        const next = (slice + 1) % sliceCount;
+        const vertices = [grid[row][slice],grid[row+1][slice],grid[row+1][next],grid[row][next]];
+        const [a,b,c] = vertices;
+        const u = b.map((number,i) => number - a[i]);
+        const v = c.map((number,i) => number - a[i]);
+        const normal = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        const length = Math.hypot(...normal) || 1;
+        const origin = center((row+.5)/rowCount);
+        const midpoint = a.map((_,i) => vertices.reduce((total,point) => total + point[i],0)/4);
+        const sign = normal.reduce((total,value,i) => total + value*(midpoint[i]-origin[i]),0) < 0 ? -1 : 1;
+        surfaces.push({vertices,normal:normal.map(value => sign * value / length),color,toothIndex,
+          texture: Math.sin(row*4.8 + slice*17.2 + toothIndex) * .023});
+      }
+    }
+  }
+
+  const gumCenter = fraction => {
+    const angle = (fraction - .5)*3.22;
+    const [x,z] = archPoint(angle,scale);
+    return [x,base - crownDirection*9,z];
+  };
+  surface(62,18,(fraction,ring) => {
+    const angle = (fraction - .5)*3.22;
+    const [x,y,z] = gumCenter(fraction);
+    const taper = Math.min(1,.14 + Math.sin(Math.PI*fraction)*7);
+    const ripple = 1 + .055 * Math.cos(fraction*TAU*14);
+    const radius = taper * scale * (17 + 3*Math.abs(Math.sin(angle)));
+    return [x+Math.sin(angle)*Math.cos(ring)*radius, y+Math.sin(ring)*13*taper*ripple,
+      z+Math.cos(angle)*Math.cos(ring)*radius];
+  }, gumCenter, gum, -1);
+
+  for (let index = 0; index < 14; index++) {
+    const angle = (index - 6.5) * .23;
+    const distance = Math.abs(index - 6.5);
+    const [x,z] = archPoint(angle,scale);
+    const molar = distance >= 3.5;
+    const wide = (molar ? 12.7 + distance*.5 : distance === .5 ? 12.6 : 10.8) * scale;
+    const deep = (molar ? 17.3 : 9.5 + distance*.8) * scale;
+    const height = (molar ? 9.5 : 14.2 - .8*distance) * scale;
+    const theta = angle * .85;
+    const y = base + crownDirection * height * .43;
+    surface(15,24,(fraction,ring) => {
+      const lat = (fraction - .5) * Math.PI;
+      const radius = Math.max(.025,power(Math.cos(lat),molar ? .58 : .46));
+      const outer = power(Math.cos(ring),molar ? .66 : .59) * wide * radius;
+      const depth = power(Math.sin(ring),molar ? .68 : .78) * deep * radius;
+      const cusp = molar ? 2.1 * (Math.cos(ring*4)*radius - .45) * Math.max(0,Math.sin(lat)) : 0;
+      return [x + outer*Math.cos(theta) + depth*Math.sin(theta),
+        y + crownDirection*(power(Math.sin(lat),.76)*height + cusp),
+        z - outer*Math.sin(theta) + depth*Math.cos(theta)];
+    },() => [x,y,z],ivory,index);
+  }
+  return surfaces;
+}
+
+const mesh = {
+  upper: buildArch(1,0,1),
+  lower: buildArch(.91,0,1),
+  pairUpper: buildArch(1,23,-1),
+  pairLower: buildArch(.91,-21,1)
+};
+
+function drawModel() {
+  const canvas = byId('model');
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const density = Math.min(window.devicePixelRatio || 1,2);
+  if (canvas.width !== Math.round(width*density) || canvas.height !== Math.round(height*density)) {
+    canvas.width = Math.round(width*density);
+    canvas.height = Math.round(height*density);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(density,0,0,density,0,0);
+  ctx.clearRect(0,0,width,height);
+  drawReferencePanels();
+  if (!modelView.interactive && paintRecording(ctx,width,height)) return;
+  const {yaw,pitch,zoom} = modelView;
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), sx = Math.sin(pitch), cx = Math.cos(pitch);
+  const rotate = ([x,y,z]) => {
+    const depth = z*cy - x*sy;
+    return [x*cy+z*sy,y*cx-depth*sx,depth*cx+y*sx];
+  };
+  const scale = Math.min(width/360,height/268,1.92) * zoom;
+  const centerX = width*.5;
+  const centerY = height*.52;
+  const result = state.view === 'result';
+  const pair = state.stage >= 3;
+  const opacity = side => !result ? 1 : byId('show-' + side).checked ? 0 : Number(byId('alpha-' + side).value)/100;
+  const groups = pair ? [[mesh.pairUpper,opacity('upper')],[mesh.pairLower,opacity('lower')]] :
+    [[state.stage === 2 ? mesh.lower : mesh.upper,1]];
+  const data = state.scan[state.stage];
+  const preview = !pair && data && data.progress > 0 && !data.done;
+  const threshold = data ? Math.ceil(data.progress / 100 * 14) : 14;
+  const faces = [];
+  for (const [surfaces,alpha] of groups) {
+    if (!alpha) continue;
+    for (const face of surfaces) {
+      const normal = rotate(face.normal);
+      if (normal[2] < -.015) continue;
+      const points = face.vertices.map(rotate);
+      faces.push({points,normal,alpha,face,depth:points.reduce((sum,point) => sum + point[2],0)/4});
+    }
+  }
+  faces.sort((a,b) => a.depth - b.depth);
+  for (const {points,normal,alpha,face} of faces) {
+    const unscanned = preview && face.toothIndex >= threshold;
+    const light = .49 + .46*Math.max(0,normal[0]*-.42 + normal[1]*.62 + normal[2]*.64) + face.texture;
+    const highlight = 22*Math.pow(Math.max(0,normal[1]*.25 + normal[2]*.94 - normal[0]*.18),15);
+    const tint = unscanned ? [151,133,192] : face.color;
+    const rgb = tint.map((value,index) => Math.min(255,Math.round(value*light+highlight+(index===2?15:4))));
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineWidth = .63;
+    ctx.beginPath();
+    for (const [index,[x,y,z]] of points.entries()) {
+      const perspective = 570/(570-z);
+      const px = centerX+x*scale*perspective;
+      const py = centerY-y*scale*perspective;
+      if (index === 0) ctx.moveTo(px,py);
+      else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+let drag;
+byId('model').addEventListener('pointerdown',event => {
+  if (event.button !== 0) return;
+  const canvas = event.currentTarget;
+  const bounds = canvas.getBoundingClientRect();
+  drag = {x:event.clientX,y:event.clientY,id:event.pointerId,selecting:state.edit,
+    startX:event.clientX-bounds.left,startY:event.clientY-bounds.top};
+  event.currentTarget.setPointerCapture(event.pointerId);
+});
+byId('model').addEventListener('pointermove',event => {
+  if (event.pointerId !== drag?.id) return;
+  if (drag.selecting) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0,Math.min(event.clientX-bounds.left,bounds.width));
+    const y = Math.max(0,Math.min(event.clientY-bounds.top,bounds.height));
+    drag.cut = {
+      x:Math.min(x,drag.startX),y:Math.min(y,drag.startY),
+      w:Math.abs(x-drag.startX),h:Math.abs(y-drag.startY)
+    };
+    const selection = byId('edit-selection');
+    selection.hidden = false;
+    Object.assign(selection.style,{left:drag.cut.x+'px',top:drag.cut.y+'px',width:drag.cut.w+'px',height:drag.cut.h+'px'});
+    return;
+  }
+  if (modelView.interactive) {
+    modelView.yaw += (event.clientX-drag.x)*.012;
+    modelView.pitch = Math.max(-1.3,Math.min(1.5,modelView.pitch+(event.clientY-drag.y)*.012));
+  } else {
+    modelView.panX += event.clientX-drag.x;
+    modelView.panY += event.clientY-drag.y;
+  }
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  requestAnimationFrame(drawModel);
+});
+byId('model').addEventListener('pointerup',event => {
+  if (event.pointerId !== drag?.id || !drag.selecting || !drag.cut || drag.cut.w < 7 || drag.cut.h < 7) return;
+  const {width,height} = event.currentTarget.getBoundingClientRect();
+  const {scale,left,top} = sceneTransform(width,height);
+  const {x,y,w,h} = drag.cut;
+  state.draftEdits.push({x:(x-left)/scale,y:(y-top)/scale,w:w/scale,h:h/scale});
+  renderViewer();
+});
+byId('model').addEventListener('lostpointercapture',() => {
+  drag = null;
+  byId('edit-selection').hidden = true;
+});
+new ResizeObserver(drawModel).observe(byId('viewport'));
+reset();
+</script>
+</body>
+</html>
