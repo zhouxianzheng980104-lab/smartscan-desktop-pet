@@ -472,7 +472,7 @@ function reset() {
   if (byId('dialog').open) byId('dialog').close();
   state = {
     view: 'scan', stage: 1, mode: 'ready', scan: newScan(), order: {...seedCase}, newDraft: false,
-    petHidden: false, voiceOpen: false, voice: 'idle', muted: false, speech: '', reply: '', edit: false,
+    petHidden: false, voiceOpen: false, voiceMode: false, voice: 'idle', muted: false, speech: '', reply: '', edit: false,
     tips: true, feed: true, elapsed: 0, frames: 0, notice: '', savedEdits:newEdits(), draftEdits:[],
     teeth:{}, orderFilter:'all', sent:false
   };
@@ -670,9 +670,9 @@ function renderVoice() {
   byId('voice-pill').hidden = voice === 'idle';
   byId('voice-pill').innerHTML = (active ? wave : icon(voice === 'muted' ? 'mute' : voice === 'success' ? 'check' : 'mic')) + voiceLabels[voice];
   const wake = byId('wake-button');
-  wake.innerHTML = icon(voice === 'muted' ? 'mute' : voice === 'listening' ? 'x' : 'mic') +
-    (voice === 'listening' ? '结束语音' : voice === 'muted' ? '恢复语音唤醒' : voice === 'processing' ? '正在识别…' : '模拟语音唤醒');
-  wake.disabled = voice === 'processing';
+  wake.innerHTML = icon(voice === 'muted' ? 'mute' : state.voiceMode ? 'x' : 'mic') +
+    (state.voiceMode ? '结束语音' : voice === 'muted' ? '恢复语音唤醒' : voice === 'processing' ? '正在识别…' : '模拟语音唤醒');
+  wake.disabled = voice === 'processing' && !state.voiceMode;
   byId('voice-text').disabled = voice === 'processing' || state.muted;
   byId('voice-form').querySelector('button').disabled = byId('voice-text').disabled;
   const chips = suggestions().filter(Boolean);
@@ -986,19 +986,13 @@ const actions = {
     dialog('语音指令', '<ul><li>「你好小扫」唤醒桌宠。</li><li>「打开 SmartScan」「新建订单」进入建单。</li><li>「患者姓名小林，病例名称正畸初诊」填写订单，再说「进入扫描」。</li><li>「开始扫描」「暂停扫描」「继续扫描」「完成扫描」控制当前采集。</li><li>完成当前阶段后，说「切到下颌」「一次咬合」或「二次咬合」。</li><li>结果页可说「返回扫描」或「去发送」。</li></ul>');
   },
   'open-voice-panel'() { state.voiceOpen = true; },
-  'close-voice-panel'() {
+  'close-voice-panel'() { state.voiceOpen = false; },
+  'hide-pet'() {
     state.voiceOpen = false;
-    if (state.voice === 'listening') {
-      state.voice = 'idle';
-      state.speech = '';
-    }
+    state.petHidden = true;
+    closeVoiceMode();
   },
-  'hide-pet'() { actions['close-voice-panel'](); state.petHidden = true; },
   'restore-pet'() { state.petHidden = false; },
-  'reset-pet-position'() {
-    petPosition = null;
-    byId('pet-unit').removeAttribute('style');
-  },
   'rotate-model'() {
     if (!state.edit) modelView.interactive = !modelView.interactive;
   },
@@ -1019,25 +1013,46 @@ function setVoice(voice, reply = '') {
 }
 
 function toggleWake() {
-  if (state.voice === 'processing') return;
+  if (state.voiceMode) {
+    closeVoiceMode();
+    renderVoice();
+    return;
+  }
   if (state.muted) {
     toggleMute();
     return;
   }
+  if (state.voice === 'processing' || state.voice === 'listening') {
+    state.voiceMode = true;
+    state.voiceOpen = true;
+    renderVoice();
+    return;
+  }
+  openVoiceMode();
+}
+
+function openVoiceMode() {
   clearTimeout(finishVoice);
-  const listening = state.voice !== 'listening';
-  if (listening) state.voiceOpen = true;
+  state.voiceMode = true;
+  state.voiceOpen = true;
   state.speech = '';
-  setVoice(listening ? 'listening' : 'idle');
-  if (listening) byId('voice-text').focus({preventScroll:true});
+  setVoice('listening');
+  byId('voice-text').focus({preventScroll:true});
+}
+
+function closeVoiceMode() {
+  clearTimeout(voiceTimer);
+  clearTimeout(finishVoice);
+  state.voiceMode = false;
+  state.voice = state.muted ? 'muted' : 'idle';
+  state.speech = '';
+  state.reply = '';
 }
 
 function toggleMute() {
-  clearTimeout(voiceTimer);
-  clearTimeout(finishVoice);
   state.muted = !state.muted;
-  state.speech = '';
-  setVoice(state.muted ? 'muted' : 'idle');
+  closeVoiceMode();
+  renderVoice();
 }
 
 const commands = new Map([
@@ -1072,12 +1087,11 @@ function submitVoice(text) {
   if (state.muted || state.voice === 'processing') return;
   const phrase = text.trim();
   if (!phrase) return;
+  clearTimeout(voiceTimer);
   clearTimeout(finishVoice);
   const command = phrase.replace(/[\s，。！？,.!?]/g,'').toLowerCase();
   if (command === wakePhrase) {
-    state.speech = '';
-    setVoice('listening');
-    byId('voice-text').focus({preventScroll:true});
+    openVoiceMode();
     return;
   }
   state.speech = phrase;
@@ -1092,7 +1106,7 @@ function submitVoice(text) {
       state.reply = state.notice;
       render();
       finishVoice = setTimeout(() => {
-        state.voice = 'idle';
+        state.voice = state.voiceMode ? 'listening' : 'idle';
         renderVoice();
       }, 3100);
     }, 480);
@@ -1108,19 +1122,17 @@ function hideMenu(focusBack) {
 
 function showMenu(x,y,origin,system = false) {
   const menu = byId('context');
-  const available = state.view !== 'closed';
   const entries = system ? [
     [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示' : '开启语音演示','mic'],
     ['toggle-tips',state.tips ? '隐藏扫描提示' : '显示扫描提示','settings'],
     ['reset','重置演示','reset']
   ] : [
-    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示' : '开启语音演示','mic'],
-    ...(!state.muted ? [['wake',state.voice === 'listening' ? '结束语音' : '唤醒语音助手','mic','Ctrl + Space']] : []),
-    ['open-app',available ? '切回 SmartScan' : '打开 SmartScan','window'],
+    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示（演示用）' : '开启语音演示（演示用）','mic'],
+    ...(!state.muted ? [['wake',state.voiceMode ? '关闭语音模式' : '开启语音模式','mic','Ctrl + Space']] : []),
+    ['open-app','显示 SmartScan 主界面','window'],
     ['help','查看语音指令','help'],
     null,
     ['mute',state.muted ? '启用语音唤醒' : '暂停语音唤醒','mute'],
-    ['reset-pet-position','移回右下角','reset'],
     ['hide-pet','隐藏桌宠','eye']
   ];
   menu.innerHTML = '<small>' + (system ? '演示设置' : '小扫桌宠') + '</small>' + entries.map(entry => {
