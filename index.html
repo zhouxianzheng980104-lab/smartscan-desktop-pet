@@ -59,21 +59,27 @@ h1,h2,h3,p{margin:0}
 .wave i:nth-child(4){height:80%;animation-delay:-.16s}
 .wave i:nth-child(5){height:48%;animation-delay:-.34s}
 @keyframes wave{to{transform:scaleY(.36)}}
-.voice-panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;color:var(--ink)}
-.voice-panel h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:730}
+.voice-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;color:var(--ink)}
+.voice-panel h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:730}
 .voice-panel h2 .icon{color:#7753cb}
-.voice-panel .aside-note{margin:3px 0 8px;color:var(--muted);font-size:11px}
-.wake{width:100%;height:34px;padding:5px 10px}
-.voice-input{display:flex;gap:5px;margin-top:8px}
+.voice-meta{margin:9px 0 12px;padding:8px 10px;background:#f6f4fa;border:1px solid #eee9f4;border-radius:8px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:6px 9px;font-size:12px}
+.voice-meta dt,.voice-caption{color:#625770;font-size:11px}
+.voice-meta dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.voice-progress{display:block;width:100%;height:4px;margin-top:4px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:#ded6eb}
+.voice-progress::-webkit-progress-bar{background:#ded6eb}
+.voice-progress::-webkit-progress-value{background:#7753cb;transition:width .2s ease}
+.voice-progress::-moz-progress-bar{background:#7753cb}
+.voice-caption{display:block;margin-bottom:4px;font-weight:650}
+.voice-input{display:flex;gap:5px;margin-top:10px}
 .voice-input input{width:100%;min-width:0;border:1px solid #e4dcec;background:#fbf9fe;padding:7px 8px;border-radius:8px;color:var(--ink);font-size:12px}
 .voice-input input::placeholder{color:#736783}
 .voice-input .square{flex:none;color:#6847bc;background:#eee7fc;border-color:#e5d8f9;width:34px;height:34px}
 .voice-input .square:hover{background:#e1d3fb}
-.suggestions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.chip{border:1px solid #e7def5;background:#f8f5fd;color:#604a83;border-radius:7px;padding:4px 8px;font-size:11px}
-.chip:hover{background:#e8def9;color:#4d2998}
-.transcript{border-top:1px solid #eee9f4;margin-top:10px;padding-top:8px;min-height:25px;font-size:11px;color:#655973;overflow-wrap:anywhere}
-.transcript b{color:#4c376b}
+.voice-input .square[aria-pressed="true"]{background:#6748d2;color:white}
+.voice-example{margin:5px 1px 0;color:#625770;font-size:11px;overflow-wrap:anywhere}
+.transcript{min-height:34px;padding:6px 8px;border:1px solid #eee9f4;border-radius:7px;background:#faf8fd;font-size:12px;color:#4c376b;overflow-wrap:anywhere;white-space:pre-wrap}
+.voice-feedback{margin:5px 1px 0;color:#524667;font-size:11px;overflow-wrap:anywhere}
+.voice-feedback[data-error="true"]{color:#8c3446}
 .context{position:fixed;z-index:9;width:224px;padding:6px;background:#fff;border:1px solid #e2d9ee;border-radius:13px;box-shadow:0 14px 35px #25163e3d}
 .context small{display:block;padding:6px 9px;color:#756589;font-size:10px}
 .context button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:transparent;color:#34264c;border:0;border-radius:7px;padding:7px 9px;font-size:12px}
@@ -240,18 +246,22 @@ body{overflow:hidden;background:var(--scan-bg);font-family:"Microsoft YaHei UI",
 .closed{background:radial-gradient(ellipse at 19% 70%,#94bcef,#345f8e 56%,#193954);color:#fff}
 .closed p{color:#edf5ff}
 .closed .desktop-icon{background:#3e87d5;border-color:#b5d8ff;color:#fff}
-.pet-unit{position:fixed;z-index:5;right:19px;bottom:16px;min-width:0;width:128px;height:139px;margin:0;gap:0;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;pointer-events:none;touch-action:none}
-.pet-art{width:111px;height:99px;pointer-events:auto;cursor:grab;touch-action:none}
+:root{--voice-width:clamp(240px,20vw,298px);--pet-width:147px}
+.pet-unit{position:fixed;z-index:5;right:16px;bottom:16px;min-width:0;width:var(--pet-width);min-height:146px;margin:0;gap:3px;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;pointer-events:none;touch-action:none}
+.pet-art{width:calc(var(--pet-width) - 9px);height:auto;aspect-ratio:162/145;pointer-events:auto;cursor:grab;touch-action:none}
 .pet-art:active{cursor:grabbing}
-.pet-art canvas{width:111px;height:99px}
+.pet-art canvas{width:100%;height:100%}
 .pet-art::after{bottom:1px;left:14px;right:14px;height:10px;background:#20172c70}
-.voice-pill{font-size:11px;min-height:25px;padding:3px 9px;gap:5px;max-width:128px;box-shadow:0 3px 10px #18102255}
-.pet-hint{display:none}
-.voice-panel{position:fixed;z-index:6;width:min(294px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-shadow:0 10px 32px #13101c52}
+.voice-pill{font-size:11px;min-height:25px;padding:3px 9px;gap:5px;max-width:var(--pet-width);box-shadow:0 3px 10px #18102255}
+.pet-panel-toggle{pointer-events:auto;padding:4px 8px;border-color:#e7dbfc;font-size:11px}
+.voice-panel{position:fixed;z-index:6;width:min(var(--voice-width),calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-shadow:0 10px 32px #13101c52}
 .voice-panel header{display:flex;align-items:center;justify-content:space-between}
 .voice-panel header .square{color:#675681}
 .voice-panel header .square:hover{background:#f1ebfb}
 .restore-pet{position:fixed;z-index:5;right:16px;bottom:15px;border-radius:50%;width:34px;height:34px;background:#ece1fc;color:#6445b6;box-shadow:0 4px 9px #15131c49}
+@media(min-width:365px){
+  body[data-pet-panel="open"] .pet-unit{right:calc(var(--voice-width) + 23px);bottom:clamp(66px,9vh,108px)}
+}
 @media(max-width:880px){
   .scan-tips{width:21%;height:37%}.feed{width:21%;height:37%}
   .view-tools{top:23%}
@@ -270,7 +280,8 @@ body{overflow:hidden;background:var(--scan-bg);font-family:"Microsoft YaHei UI",
   .client-actions{width:calc(100% - 14px);row-gap:4px;flex-wrap:wrap;justify-content:center}
   .client-actions .icon{display:none}.client-actions .ghost,.client-actions .primary{font-size:10px}
   .client-foot{bottom:11%;max-width:75%}
-  .pet-unit{bottom:65px;right:8px}
+  :root{--pet-width:112px;--voice-width:228px}
+  .pet-unit{bottom:65px;right:8px;min-height:114px}
   .order-edit{grid-template-columns:1fr 1fr;gap:7px}.order-inputs{padding:4px}.fields label{grid-template-columns:55px 1fr}.order-chart{height:45vh}.order-detail{grid-column:1/-1}.tooth-list{display:none}
   .order-home{grid-template-columns:1fr}.order-home aside{display:grid;grid-template-columns:1fr 1fr}
 }
@@ -323,7 +334,7 @@ body{overflow:hidden;background:var(--scan-bg);font-family:"Microsoft YaHei UI",
       <button class="client-login" data-action="demo-login">登录</button>
       <button class="square secondary-tool" data-action="toggle-feed" aria-label="实时预览" title="实时预览"><svg class="icon"><use href="#i-camera"/></svg></button>
       <button class="square secondary-tool" data-action="connection" aria-label="扫描仪连接" title="扫描仪连接"><svg class="icon" style="color:#448fe9"><use href="#i-wifi"/></svg></button>
-      <button class="square" id="system-menu" aria-label="演示设置" title="演示设置" aria-haspopup="menu" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button class="square" id="system-menu" aria-label="原型设置" title="原型设置" aria-haspopup="menu" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
       <button class="square secondary-tool" data-action="close-app" aria-label="最小化客户端" title="最小化"><svg class="icon"><use href="#i-minus"/></svg></button>
       <button class="square secondary-tool" data-action="fullscreen" aria-label="切换全屏" title="切换全屏"><svg class="icon"><use href="#i-window"/></svg></button>
       <button class="window-x" data-action="close-app" aria-label="关闭模拟客户端" title="关闭"><svg class="icon"><use href="#i-x"/></svg></button>
@@ -415,19 +426,26 @@ body{overflow:hidden;background:var(--scan-bg);font-family:"Microsoft YaHei UI",
 <div class="pet-unit" id="pet-unit" data-state="idle">
   <button class="pet-art" id="pet-art" data-action="wake" aria-label="小扫，点击唤醒，右键菜单，拖动可移动" aria-haspopup="menu" aria-expanded="false" title="点击唤醒 · 右键菜单 · 拖动移动"><canvas id="pet-canvas" width="324" height="290"></canvas></button>
   <div class="voice-pill" id="voice-pill" role="status" hidden></div>
+  <button class="soft pet-panel-toggle" id="pet-panel-toggle" data-action="open-voice-panel" aria-controls="voice-panel" hidden>打开语音面板</button>
 </div>
 <button class="square restore-pet" id="restore-pet" data-action="restore-pet" aria-label="显示小扫" title="显示小扫" hidden><svg class="icon"><use href="#i-pet"/></svg></button>
-<section class="voice-panel" id="voice-panel" aria-label="语音演示" hidden>
-  <header><h2><svg class="icon"><use href="#i-mic"/></svg>语音演示</h2><button class="square" data-action="close-voice-panel" aria-label="收起语音演示" title="收起语音演示"><svg class="icon"><use href="#i-x"/></svg></button></header>
-  <p class="aside-note">点击示例或输入一句话，模拟识别。</p>
-  <button class="primary wake" data-action="wake" id="wake-button"></button>
+<section class="voice-panel" id="voice-panel" aria-labelledby="voice-title" hidden>
+  <header><h2 id="voice-title"><svg class="icon"><use href="#i-mic"/></svg>语音输入</h2><button class="square" data-action="close-voice-panel" aria-label="收起语音面板" title="收起语音面板"><svg class="icon"><use href="#i-x"/></svg></button></header>
+  <dl class="voice-meta">
+    <dt>软件进程</dt><dd id="voice-process"></dd>
+    <dt>当前页面</dt><dd id="voice-page"></dd>
+    <dt>当前进度</dt><dd><span id="voice-progress-text"></span><progress class="voice-progress" id="voice-progress" max="100" aria-label="当前阶段进度" hidden></progress></dd>
+  </dl>
+  <span class="voice-caption" id="transcript-label">识别内容</span>
+  <p class="transcript" id="transcript" aria-labelledby="transcript-label" aria-live="polite"></p>
+  <p class="voice-feedback" id="voice-feedback" role="status" hidden></p>
   <form class="voice-input" id="voice-form">
-    <label class="sr-only" for="voice-text">输入模拟语音指令</label>
-    <input id="voice-text" placeholder="输入模拟语音指令" maxlength="120" autocomplete="off" required>
-    <button class="square" type="submit" aria-label="提交模拟语音指令" title="提交指令"><svg class="icon"><use href="#i-next"/></svg></button>
+    <button class="square" id="microphone" type="button" data-action="microphone" aria-label="开始语音录入" aria-pressed="false" title="开始语音录入"><svg class="icon"><use href="#i-mic"/></svg></button>
+    <label class="sr-only" for="voice-text">输入识别文本</label>
+    <input id="voice-text" placeholder="输入识别文本" maxlength="240" autocomplete="off" required aria-describedby="voice-example">
+    <button class="square" type="submit" aria-label="提交识别文本" title="提交识别文本"><svg class="icon"><use href="#i-next"/></svg></button>
   </form>
-  <div class="suggestions" id="suggestions" aria-label="当前语音示例"></div>
-  <div class="transcript" id="transcript" role="status">等待第一条指令</div>
+  <p class="voice-example" id="voice-example"></p>
 </section>
 
 <div class="context" id="context" role="menu" aria-label="桌宠右键菜单" hidden></div>
@@ -444,7 +462,7 @@ const nextPhrases = ['', '切到下颌', '一次咬合', '二次咬合', '查看
 const wakePhrase = '你好小扫';
 const wave = '<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
 const voiceLabels = {
-  idle: '等待唤醒', listening: '正在语音中', processing: '正在识别',
+  idle: '等待唤醒', listening: '等待输入', processing: '正在识别',
   success: '已接收指令', error: '请重试', muted: '语音已暂停'
 };
 const seedCase = { id: 'SS-0001', patient: '演示患者', name: '正畸初诊', type: '正畸', doctor:'', technician:'', notes:'', preop:false, plaster:false };
@@ -461,9 +479,11 @@ let modelView;
 let toastTimer;
 let petPosition;
 let petDrag;
+let microphoneSession;
 let suppressPetClick = false;
 
 function reset() {
+  stopMicrophone();
   clearTimeout(processingTimer);
   clearTimeout(voiceTimer);
   clearTimeout(finishVoice);
@@ -472,7 +492,8 @@ function reset() {
   if (byId('dialog').open) byId('dialog').close();
   state = {
     view: 'scan', stage: 1, mode: 'ready', scan: newScan(), order: {...seedCase}, newDraft: false,
-    petHidden: false, voiceOpen: false, voiceMode: false, voice: 'idle', muted: false, speech: '', reply: '', edit: false,
+    petHidden: false, voiceOpen: true, voiceMode: true, voice: 'listening', muted: false,
+    speech: '', interimSpeech: '', reply: '', edit: false,
     tips: true, feed: true, elapsed: 0, frames: 0, notice: '', savedEdits:newEdits(), draftEdits:[],
     teeth:{}, orderFilter:'all', sent:false
   };
@@ -573,6 +594,7 @@ function renderProgress() {
   byId('scan-fps').textContent = state.mode === 'running' ? '9' : '0';
   byId('frame-count').textContent = state.frames;
   byId('scan-patient').textContent = state.order.patient;
+  renderVoiceContext();
 }
 
 function renderViewer() {
@@ -647,54 +669,69 @@ function toolButton(action,label,symbol,active = false) {
     '" aria-label="' + label + '" title="' + label + '"' + (action ? '' : ' disabled') + '>' + icon(symbol) + '</button>';
 }
 
-function suggestions() {
-  if (state.view === 'closed') return ['打开 SmartScan'];
-  if (state.view === 'orders') return ['新建订单'];
-  if (state.view === 'form') return ['患者姓名小林，病例名称正畸初诊', '进入扫描'];
-  if (state.view === 'result') return ['返回扫描', '去发送'];
-  if (state.mode === 'processing') return [];
-  if (state.mode === 'done') return [nextPhrases[state.stage]];
-  const start = state.mode === 'paused' || state.scan[state.stage].progress ? '继续扫描' : '开始扫描';
-  if (state.mode === 'running') return ['暂停扫描', '完成扫描'];
-  return state.scan[state.stage].progress ? [start, '完成扫描'] : [start];
+function renderVoiceContext() {
+  const {view,stage,mode} = state;
+  const pages = {closed:'桌面', orders:'订单列表', form:'订单表单', scan:'扫描工作台 · ' + stages[stage], result:'模型结果'};
+  const status = {ready:'待开始', running:'采集中', paused:'已暂停', done:'已完成'};
+  let percent;
+  let progress = {closed:'等待打开 SmartScan', orders:'选择或新建订单', result:state.sent ? '已发送' : '模型已生成'}[view];
+  if (view === 'form') {
+    const completed = ['patient','case-name'].filter(id => byId(id).value.trim()).length;
+    progress = '必填字段 ' + completed + '/2';
+  } else if (view === 'scan') {
+    percent = mode === 'processing' ? processingPercent() : state.scan[stage].progress;
+    progress = '第 ' + stage + '/4 段 · ' + (mode === 'processing' ? state.processingLabel : status[mode]) + ' · ' + percent + '%';
+  }
+  byId('voice-process').textContent = 'SmartScan · ' + (view === 'closed' ? '已关闭' : '运行中') + '（原型）';
+  byId('voice-page').textContent = pages[view];
+  byId('voice-progress-text').textContent = progress;
+  const bar = byId('voice-progress');
+  bar.hidden = percent === undefined;
+  if (percent !== undefined) bar.value = percent;
+}
+
+function voiceHint() {
+  if (state.view === 'closed') return '可以说「打开 SmartScan」';
+  if (state.view === 'orders') return '可以说「新建订单」或「打开订单」';
+  if (state.view === 'form') return '例如「患者姓名小林，病例名称正畸初诊」';
+  if (state.view === 'result') return '可以说「返回扫描」或「去发送」';
+  if (state.mode === 'processing') return '当前阶段正在处理';
+  if (state.mode === 'done') return '可以说「' + nextPhrases[state.stage] + '」';
+  if (state.mode === 'running') return '可以说「暂停扫描」或「完成扫描」';
+  return state.mode === 'paused' ? '可以说「继续扫描」' : '可以说「开始扫描」或「返回订单」';
 }
 
 function renderVoice() {
   const unit = byId('pet-unit');
   const voice = state.voice;
-  const active = voice === 'listening' || voice === 'processing';
+  const microphoneOn = Boolean(microphoneSession);
+  const recording = Boolean(microphoneSession?.started);
   unit.hidden = state.petHidden;
-  unit.dataset.state = voice;
+  unit.dataset.state = recording ? 'listening' : voice === 'listening' ? 'idle' : voice;
   byId('restore-pet').hidden = !state.petHidden;
   byId('voice-panel').hidden = !state.voiceOpen || state.petHidden;
+  byId('pet-panel-toggle').hidden = state.voiceOpen || state.petHidden;
   byId('voice-pill').hidden = voice === 'idle';
-  byId('voice-pill').innerHTML = (active ? wave : icon(voice === 'muted' ? 'mute' : voice === 'success' ? 'check' : 'mic')) + voiceLabels[voice];
-  const wake = byId('wake-button');
-  wake.innerHTML = icon(voice === 'muted' ? 'mute' : state.voiceMode ? 'x' : 'mic') +
-    (state.voiceMode ? '结束语音' : voice === 'muted' ? '恢复语音唤醒' : voice === 'processing' ? '正在识别…' : '模拟语音唤醒');
-  wake.disabled = voice === 'processing' && !state.voiceMode;
+  const listening = recording || voice === 'processing';
+  byId('voice-pill').innerHTML = (listening ? wave : icon(voice === 'muted' ? 'mute' : voice === 'success' ? 'check' : 'mic')) +
+    (recording ? '正在聆听' : voiceLabels[voice]);
+  const micButton = byId('microphone');
+  const micLabel = microphoneOn ? '停止语音录入' : '开始语音录入';
+  micButton.setAttribute('aria-pressed', String(microphoneOn));
+  micButton.setAttribute('aria-label', micLabel);
+  micButton.title = micLabel;
+  micButton.innerHTML = icon(microphoneOn ? 'x' : 'mic');
+  micButton.disabled = voice === 'processing' || state.muted;
   byId('voice-text').disabled = voice === 'processing' || state.muted;
-  byId('voice-form').querySelector('button').disabled = byId('voice-text').disabled;
-  const chips = suggestions().filter(Boolean);
-  const chipsView = byId('suggestions');
-  chipsView.replaceChildren(...chips.map(phrase => {
-    const chip = document.createElement('button');
-    chip.className = 'chip';
-    chip.textContent = phrase;
-    chip.dataset.phrase = phrase;
-    chip.disabled = state.muted || voice === 'processing';
-    return chip;
-  }));
-  const transcript = byId('transcript');
-  transcript.replaceChildren();
-  if (state.speech) {
-    const strong = document.createElement('b');
-    strong.textContent = '「' + state.speech + '」';
-    transcript.append(strong, ' ' + (state.reply || '正在识别…'));
-  } else {
-    transcript.textContent = voice === 'listening' ? '正在聆听，等待指令…' : '等待第一条指令';
-  }
-  drawPet(voice);
+  byId('voice-form').querySelector('[type="submit"]').disabled = byId('voice-text').disabled;
+  byId('transcript').textContent = state.interimSpeech || state.speech || (recording ? '正在等待语音…' : '等待输入');
+  const feedback = byId('voice-feedback');
+  feedback.textContent = state.reply || (voice === 'processing' ? '正在匹配当前页面的操作…' : '');
+  feedback.hidden = !feedback.textContent;
+  feedback.dataset.error = String(voice === 'error');
+  byId('voice-example').textContent = voiceHint();
+  renderVoiceContext();
+  drawPet(unit.dataset.state);
   positionVoicePanel();
 }
 
@@ -806,9 +843,14 @@ function startProcessing(label,duration,complete) {
 
 function updateProcessing() {
   if (state.mode !== 'processing') return;
-  const percent = Math.min(100, Math.max(3, Math.round(100 * (1 - (state.processingDeadline - performance.now()) / state.processingDuration))));
+  const percent = processingPercent();
   byId('processing-bar').style.width = percent + '%';
   byId('processing-percent').textContent = percent + '%';
+  renderVoiceContext();
+}
+
+function processingPercent() {
+  return Math.min(100, Math.max(3, Math.round(100 * (1 - (state.processingDeadline - performance.now()) / state.processingDuration))));
 }
 
 function dialog(title, content, confirmLabel, onConfirm) {
@@ -983,7 +1025,7 @@ const actions = {
     return '请在 SmartScan 选择发送单位';
   },
   help() {
-    dialog('语音指令', '<ul><li>「你好小扫」唤醒桌宠。</li><li>「打开 SmartScan」「新建订单」进入建单。</li><li>「患者姓名小林，病例名称正畸初诊」填写订单，再说「进入扫描」。</li><li>「开始扫描」「暂停扫描」「继续扫描」「完成扫描」控制当前采集。</li><li>完成当前阶段后，说「切到下颌」「一次咬合」或「二次咬合」。</li><li>结果页可说「返回扫描」或「去发送」。</li></ul>');
+    dialog('语音指令', '<ul><li>「打开 SmartScan」「订单列表」「新建订单」「打开订单」切换页面。</li><li>在订单表单，说「患者姓名小林，病例名称正畸初诊」填表。也能填写病例类型、医生、技师和备注。完成后说「保存订单」或「进入扫描」。</li><li>「开始扫描」「暂停扫描」「继续扫描」「完成扫描」控制当前采集。</li><li>完成当前阶段后，说「切到下颌」「一次咬合」或「二次咬合」。</li><li>结果页可说「返回扫描」或「去发送」。</li></ul>');
   },
   'open-voice-panel'() { state.voiceOpen = true; },
   'close-voice-panel'() { state.voiceOpen = false; },
@@ -1041,6 +1083,7 @@ function openVoiceMode() {
 }
 
 function closeVoiceMode() {
+  stopMicrophone();
   clearTimeout(voiceTimer);
   clearTimeout(finishVoice);
   state.voiceMode = false;
@@ -1057,6 +1100,7 @@ function toggleMute() {
 
 const commands = new Map([
   ['打开smartscan','open-app'],['启动smartscan','open-app'],['新建订单','new-order'],
+  ['订单列表','show-orders'],['打开订单列表','show-orders'],['打开订单','resume-order'],['保存订单','save-order'],
   ['进入扫描','enter-scan'],['开始扫描','start'],['开始','start'],['继续扫描','start'],['继续','start'],
   ['暂停扫描','pause'],['暂停','pause'],['完成扫描','complete'],['完成','complete'],
   ['返回订单','back-order'],['返回扫描','return-scan'],['查看结果','result'],['去发送','send'],['清除扫描','clear'],['清除','clear']
@@ -1066,27 +1110,139 @@ const stageCommands = new Map([
   ['一次咬合',3],['切到一次咬合',3],['二次咬合',4],['切到二次咬合',4]
 ]);
 
-function interpret(phrase, command) {
-  if (commands.has(command)) return actions[commands.get(command)]();
-  if (stageCommands.has(command)) return goStage(stageCommands.get(command));
-  const fieldValues = [...phrase.matchAll(/(患者姓名|病例名称)\s*(?:是|叫|[:：])?\s*([^，,。；;]+?)(?=[，,。；;]|\s*(?:患者姓名|病例名称)|$)/g)];
-  if (!fieldValues.length) return {error:'没有识别到可执行的指令'};
-  if (state.view !== 'form') return {error:'请先打开订单表单'};
-  for (const [, label, value] of fieldValues) {
-    const field = byId(label === '患者姓名' ? 'patient' : 'case-name');
-    const sanitized = value.trim().slice(0, field.maxLength);
-    if (sanitized) {
-      field.value = sanitized;
-      field.setCustomValidity('');
-    }
-  }
-  return '已更新订单字段';
+const orderVoiceFields = new Map([
+  ['患者姓名','patient'],['病例名称','case-name'],['病例类型','case-type'],
+  ['医生','doctor'],['技师','technician'],['备注','case-notes']
+]);
+
+function voiceContext() {
+  return [state.view, state.view === 'scan' ? state.stage : '', state.view === 'form' ? byId('order-number').value : ''].join('/');
 }
 
-function submitVoice(text) {
+function interpret(phrase, command) {
+  if (commands.has(command)) {
+    const action = commands.get(command);
+    if (state.view === 'closed' && action !== 'open-app') return {error:'请先打开 SmartScan'};
+    if (action === 'show-orders' && state.mode === 'processing') return {error:'请等当前阶段处理完成'};
+    if (action === 'resume-order' && state.view !== 'orders') return {error:'请先打开订单列表'};
+    if (action === 'save-order' && state.view !== 'form') return {error:'请先打开订单表单'};
+    return actions[action]();
+  }
+  if (stageCommands.has(command)) return goStage(stageCommands.get(command));
+  const fields = [...phrase.matchAll(/(患者姓名|病例名称|病例类型)|(?:^|[，,、；;。\s])(医生|技师|备注)/g)];
+  if (!fields.length) return {error:'当前页面没有匹配的操作或可填写字段'};
+  if (state.view !== 'form') return {error:'请先打开订单表单再录入字段'};
+  const updates = new Map();
+  for (const [index, match] of fields.entries()) {
+    const label = match[1] || match[2];
+    const start = match.index + match[0].length;
+    const next = fields[index + 1]?.index ?? phrase.length;
+    const field = byId(orderVoiceFields.get(label));
+    let value = phrase.slice(start,next).replace(/^\s*(?:是|叫|为|[:：])?\s*/, '').replace(/[，,、。；;\s]+$/, '');
+    if (!value) return {error:'请补充' + label};
+    if (label === '病例类型') {
+      const type = value.replace(/[\s/／、和]/g,'');
+      if (!['正畸','修复','种植','修复种植','种植修复'].includes(type)) return {error:'病例类型可选正畸或修复／种植'};
+      value = type === '正畸' ? type : '修复 / 种植';
+    } else if (field instanceof HTMLSelectElement && ![...field.options].some(option => option.value === value)) {
+      return {error:label + '在当前表单选项中找不到：' + value};
+    } else if (field.maxLength > 0 && value.length > field.maxLength) {
+      return {error:label + '超过字段长度限制'};
+    }
+    updates.set(label,{field,value});
+  }
+  for (const {field,value} of updates.values()) {
+    field.value = value;
+    field.setCustomValidity('');
+  }
+  return '已填写' + [...updates.keys()].join('、');
+}
+
+function stopMicrophone() {
+  const session = microphoneSession;
+  microphoneSession = undefined;
+  if (state) state.interimSpeech = '';
+  session?.recognizer?.abort();
+}
+
+async function toggleMicrophone() {
+  if (microphoneSession) {
+    stopMicrophone();
+    setVoice('listening','已停止录入');
+    return;
+  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition?.available || !('processLocally' in Recognition.prototype)) {
+    setVoice('error','当前浏览器不支持本机语音识别，可以输入识别文本。');
+    return;
+  }
+  const session = {context:voiceContext(), started:false};
+  microphoneSession = session;
+  state.voiceMode = true;
+  clearTimeout(finishVoice);
+  setVoice('listening','正在检查本机中文语音识别…');
+  const options = { langs:['zh-CN'], processLocally:true };
+  const fail = message => {
+    if (microphoneSession !== session) return;
+    stopMicrophone();
+    setVoice('error',message);
+  };
+  try {
+    const availability = await Recognition.available(options);
+    if (microphoneSession !== session) return;
+    if (availability === 'downloadable' && Recognition.install) {
+      setVoice('listening','正在配置本机中文语音包…');
+      if (!await Recognition.install(options)) {
+        fail('无法配置中文语音包，可以输入识别文本。');
+        return;
+      }
+    } else if (availability !== 'available') {
+      fail(availability === 'downloading' ? '中文语音包正在下载，请稍后再试。' : '当前没有可用的本机中文识别，可以输入识别文本。');
+      return;
+    }
+    if (microphoneSession !== session) return;
+    const recognizer = new Recognition();
+    session.recognizer = recognizer;
+    recognizer.lang = 'zh-CN';
+    recognizer.processLocally = true;
+    recognizer.interimResults = true;
+    recognizer.onstart = () => {
+      if (microphoneSession !== session) return;
+      session.started = true;
+      state.speech = '';
+      setVoice('listening');
+    };
+    recognizer.onresult = event => {
+      if (microphoneSession !== session) return;
+      const results = Array.from(event.results);
+      const finalText = results.filter(result => result.isFinal).map(result => result[0].transcript).join(' ').trim();
+      if (finalText) {
+        stopMicrophone();
+        submitVoice(finalText,session.context);
+        return;
+      }
+      state.interimSpeech = results.map(result => result[0].transcript).join(' ');
+      renderVoice();
+    };
+    recognizer.onerror = event => fail(event.error === 'not-allowed'
+      ? '麦克风权限不可用，可以输入识别文本。'
+      : '本次录入未识别到文字，请重试或输入文本。');
+    recognizer.onend = () => {
+      if (microphoneSession !== session) return;
+      stopMicrophone();
+      setVoice('listening');
+    };
+    recognizer.start();
+  } catch {
+    fail('无法开始本机语音识别，可以输入识别文本。');
+  }
+}
+
+function submitVoice(text, context = voiceContext()) {
   if (state.muted || state.voice === 'processing') return;
   const phrase = text.trim();
   if (!phrase) return;
+  stopMicrophone();
   clearTimeout(voiceTimer);
   clearTimeout(finishVoice);
   const command = phrase.replace(/[\s，。！？,.!?]/g,'').toLowerCase();
@@ -1100,7 +1256,7 @@ function submitVoice(text) {
   voiceTimer = setTimeout(() => {
     setVoice('processing');
     voiceTimer = setTimeout(() => {
-      const outcome = interpret(phrase,command);
+      const outcome = context === voiceContext() ? interpret(phrase,command) : {error:'页面已切换，请在当前页面重新录入'};
       state.notice = outcome.error || outcome;
       state.voice = outcome.error ? 'error' : 'success';
       state.reply = state.notice;
@@ -1122,12 +1278,13 @@ function hideMenu(focusBack) {
 
 function showMenu(x,y,origin,system = false) {
   const menu = byId('context');
+  const panelItem = [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音面板' : '打开语音面板','mic'];
   const entries = system ? [
-    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示' : '开启语音演示','mic'],
+    panelItem,
     ['toggle-tips',state.tips ? '隐藏扫描提示' : '显示扫描提示','settings'],
-    ['reset','重置演示','reset']
+    ['reset','重置原型','reset']
   ] : [
-    [state.voiceOpen ? 'close-voice-panel' : 'open-voice-panel',state.voiceOpen ? '收起语音演示（演示用）' : '开启语音演示（演示用）','mic'],
+    panelItem,
     ...(!state.muted ? [['wake',state.voiceMode ? '关闭语音模式' : '开启语音模式','mic','Ctrl + Space']] : []),
     ['open-app','显示 SmartScan 主界面','window'],
     ['help','查看语音指令','help'],
@@ -1135,7 +1292,7 @@ function showMenu(x,y,origin,system = false) {
     ['mute',state.muted ? '启用语音唤醒' : '暂停语音唤醒','mute'],
     ['hide-pet','隐藏桌宠','eye']
   ];
-  menu.innerHTML = '<small>' + (system ? '演示设置' : '小扫桌宠') + '</small>' + entries.map(entry => {
+  menu.innerHTML = '<small>' + (system ? '原型设置' : '小扫桌宠') + '</small>' + entries.map(entry => {
     if (!entry) return '<hr role="separator">';
     const [action,label,symbol,key] = entry;
     return '<button type="button" role="menuitem" data-action="' + action + '">' + icon(symbol) + label +
@@ -1160,7 +1317,6 @@ document.addEventListener('click',event => {
   if (target === byId('system-menu')) { menuFor(target); return; }
   if (!byId('context').hidden) hideMenu(Boolean(target?.closest('#context')));
   if (!target || target.disabled) return;
-  if (target.dataset.phrase) { submitVoice(target.dataset.phrase); return; }
   if (target.dataset.tooth) {
     state.teeth[byId('tooth-position').value] = target.dataset.tooth;
     renderOrderDetails();
@@ -1175,6 +1331,7 @@ document.addEventListener('click',event => {
     return;
   }
   if (action === 'mute') { toggleMute(); return; }
+  if (action === 'microphone') { toggleMicrophone(); return; }
   if (action === 'reset') { reset(); return; }
   if (action === 'close-dialog') { byId('dialog').close(); return; }
   const outcome = actions[action]?.();
@@ -1224,7 +1381,10 @@ byId('case-form').addEventListener('submit',event => {
   state.notice = outcome.error || outcome;
   render();
 });
-for (const id of ['patient','case-name']) byId(id).addEventListener('input',event => event.target.setCustomValidity(''));
+for (const id of ['patient','case-name']) byId(id).addEventListener('input',event => {
+  event.target.setCustomValidity('');
+  renderVoiceContext();
+});
 byId('order-search').addEventListener('input',renderOrders);
 for (const jaw of [1,2,3,4]) for (let tooth = 1; tooth <= 8; tooth++) {
   const label = String(jaw * 10 + tooth);
@@ -1328,21 +1488,23 @@ function drawPet(voice) {
 
 function positionVoicePanel() {
   const panel = byId('voice-panel');
+  document.body.dataset.petPanel = !panel.hidden ? 'open' : 'closed';
   if (panel.hidden) return;
   const pet = byId('pet-unit').getBoundingClientRect();
   const gap = 10;
   const width = panel.offsetWidth;
   const height = panel.offsetHeight;
   let left;
-  let top = pet.top;
-  if (pet.left - gap - width >= 8) left = pet.left - gap - width;
-  else if (pet.right + gap + width <= innerWidth - 8) left = pet.right + gap;
+  let top = pet.top + (pet.height - height)/2;
+  if (pet.right + gap + width <= innerWidth - 8) left = pet.right + gap;
+  else if (pet.left - gap - width >= 8) left = pet.left - gap - width;
   else {
     left = pet.right - width;
     top = pet.top - height - gap >= 8 ? pet.top - height - gap : pet.bottom + gap;
   }
   panel.style.left = Math.max(8,Math.min(left,innerWidth - width - 8)) + 'px';
-  panel.style.top = Math.max(8,Math.min(top,innerHeight - height - 8)) + 'px';
+  const bottomMargin = state.view === 'scan' || state.view === 'result' ? 64 : 8;
+  panel.style.top = Math.max(8,Math.min(top,innerHeight - height - bottomMargin)) + 'px';
 }
 
 function movePet(x,y) {
